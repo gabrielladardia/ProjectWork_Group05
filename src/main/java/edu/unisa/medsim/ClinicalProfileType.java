@@ -2,19 +2,31 @@ package edu.unisa.medsim;
 
 /**
  * Defines the clinical behavioral classes supported by the telemetry simulator.
- * Each profile models distinct cardiovascular, respiratory, and fatigue dynamics
- * during physical exertion and recovery.
+ * Each constant is linked to the class that implements its behaviour.
+ * To add a new kind of patient: write a new {@link PatientProfile} class and add one
+ * constant here. The simulator does not change.
  */
 public enum ClinicalProfileType {
     /** Well-conditioned subject: moderate HR drift, stable SpO2, rapid recovery. */
-    ATHLETIC,
+    ATHLETIC(new AthleticProfile()),
 
     /** Cardiovascular patient: steep HR rise under load, delayed vagal recovery. */
-    CARDIAC_REHAB,
+    CARDIAC_REHAB(new CardiacRehabProfile()),
 
     /** Elderly subject with reduced physiological reserve and faster fatigue onset. */
-    FRAGILE_ELDERLY,
+    FRAGILE_ELDERLY(new FragileElderlyProfile()),
 
     /** Pulmonary patient prone to exertional desaturation (SpO2 drop) and dyspnea. */
-    PULMONARY_COPD
+    PULMONARY_COPD(new PulmonaryCopdProfile());
+
+    private final PatientProfile profile;
+
+    ClinicalProfileType(PatientProfile profile) {
+        this.profile = profile;
+    }
+
+    /** @return the class that implements the behaviour of this kind of patient */
+    public PatientProfile getProfile() {
+        return profile;
+    }
 }
