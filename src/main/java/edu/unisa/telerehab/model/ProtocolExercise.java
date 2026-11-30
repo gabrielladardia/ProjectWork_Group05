@@ -1,0 +1,75 @@
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ */
+package edu.unisa.telerehab.model;
+
+/**
+ * Represents an independent exercise instance within a therapy
+ * protocol, including its main characteristics and a reference
+ * to the original rehabilitation exercise.
+ * @author alisiaromano
+ */
+
+public class ProtocolExercise {
+
+    private final RehabilitationExercise originalExercise;
+
+    private String name;
+    private String anatomicalDistrict;
+    private Integer duration;
+    private Integer targetRepetitions;
+    private IntensityLevel intensityLevel;
+    private Integer maxSafeHeartRate;
+
+    /** Creates an independent copy of an exercise
+     *  @param exercise 
+     *  @throws IllegalArgumentException if the exercise is null or invalid
+     */
+    public ProtocolExercise(RehabilitationExercise exercise) {
+       
+        //Validate the exercise
+        if (exercise == null || !exercise.isValid()) {
+            throw new IllegalArgumentException(
+                "Invalid rehabilitation exercise."
+            );
+        }
+
+        this.originalExercise = exercise;
+
+        this.name = exercise.getName();
+        this.anatomicalDistrict = exercise.getAnatomicalDistrict();
+        this.duration = exercise.getDuration();
+        this.targetRepetitions = exercise.getTargetRepetitions();
+        this.intensityLevel = exercise.getIntensityLevel();
+        this.maxSafeHeartRate = exercise.getMaxSafeHeartRate();
+    }
+
+    public RehabilitationExercise getOriginalExercise() {
+        return originalExercise;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getAnatomicalDistrict() {
+        return anatomicalDistrict;
+    }
+
+    public Integer getDuration() {
+        return duration;
+    }
+
+    public Integer getTargetRepetitions() {
+        return targetRepetitions;
+    }
+
+    public IntensityLevel getIntensityLevel() {
+        return intensityLevel;
+    }
+
+    public Integer getMaxSafeHeartRate() {
+        return maxSafeHeartRate;
+    }
+}
