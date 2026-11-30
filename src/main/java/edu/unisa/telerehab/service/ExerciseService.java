@@ -42,4 +42,46 @@ public class ExerciseService {
 
         return exercise;
     }
+    /**
+     * Updates an existing rehabilitation exercise. The original exercise
+     * remains unchanged if the new data is invalid.
+     *
+     * @throws IllegalArgumentException if the exercise or new data is invalid
+     */
+    public void updateExercise(
+            RehabilitationExercise exercise,
+            String name,
+            String anatomicalDistrict,
+            Integer duration,
+            Integer targetRepetitions,
+            IntensityLevel intensityLevel,
+            Integer maxSafeHeartRate) {
+
+        // Check that the exercise to update exists.
+        if (exercise == null) {
+            throw new IllegalArgumentException(
+                    "Exercise cannot be null."
+            );
+        }
+        // Create a temporary exercise with the new parameters
+        // without modifying the original exercise.
+        RehabilitationExercise updatedExercise = new RehabilitationExercise(
+                name, anatomicalDistrict, duration, targetRepetitions, intensityLevel, maxSafeHeartRate
+        );
+
+        // Reuse the existing validation method.
+        // If the new data is invalid, stop the operation.
+        if (!updatedExercise.isValid()) {
+            throw new IllegalArgumentException(
+                    "Invalid rehabilitation exercise data."
+            );
+        }
+        // Update the original exercise only after successful validation.
+        exercise.setName(name);
+        exercise.setAnatomicalDistrict(anatomicalDistrict);
+        exercise.setDuration(duration);
+        exercise.setTargetRepetitions(targetRepetitions);
+        exercise.setIntensityLevel(intensityLevel);
+        exercise.setMaxSafeHeartRate(maxSafeHeartRate);
+    }
 }
