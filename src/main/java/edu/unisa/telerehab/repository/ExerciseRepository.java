@@ -34,5 +34,13 @@ public class ExerciseRepository {
 
         exercises.add(exercise);
     }
-    
+    /**
+     * Removes a rehabilitation exercise from the repository.
+     *
+     * @param exercise the exercise to remove
+     * @return true if the exercise was removed, false otherwise
+     */
+    public boolean delete(RehabilitationExercise exercise) {
+        return exercises.remove(exercise);
+    }
 }

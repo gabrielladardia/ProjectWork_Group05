@@ -7,6 +7,8 @@ package edu.unisa.telerehab.service;
 import edu.unisa.telerehab.model.RehabilitationExercise;
 import edu.unisa.telerehab.model.IntensityLevel;
 import edu.unisa.telerehab.repository.ExerciseRepository;
+import edu.unisa.telerehab.model.ProtocolExercise;
+import edu.unisa.telerehab.model.TherapyProtocol;
 
 /**
  * Provides services for managing rehabilitation exercises.
@@ -107,4 +109,65 @@ public class ExerciseService {
         exercise.setIntensityLevel(intensityLevel);
         exercise.setMaxSafeHeartRate(maxSafeHeartRate);
     }
+        /**
+     * Checks whether a rehabilitation exercise is used
+     * in at least one therapy protocol.
+     *
+     * @param exercise the exercise to check
+     * @param protocolService the shared protocol service
+     * @return true if the exercise is used in a protocol
+     */
+    private boolean isExerciseUsedInProtocols(
+            RehabilitationExercise exercise,
+            ProtocolService protocolService) {
+
+        for (TherapyProtocol protocol : protocolService.getProtocols()) {
+
+            for (ProtocolExercise protocolExercise : protocol.getExercises()) {
+
+                if (protocolExercise.getOriginalExercise() == exercise) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+     /**
+     * Deletes a rehabilitation exercise from the library
+     * only if it is not used in any therapy protocol.
+     *
+     * @param exercise the exercise to delete
+     * @param protocolService the shared protocol service
+     * @throws IllegalArgumentException if the exercise or service
+     * is null, or the exercise is not found
+     * @throws IllegalStateException if the exercise is used
+     * in a therapy protocol
+     */
+    public void deleteExercise(
+            RehabilitationExercise exercise,
+            ProtocolService protocolService) {
+
+        // Check that the required objects are available.
+        if (exercise == null || protocolService == null) {
+            throw new IllegalArgumentException(
+                    "Exercise and protocol service are required."
+            );
+        }
+
+        // Prevent deletion if the exercise is used in a protocol.
+        if (isExerciseUsedInProtocols(exercise, protocolService)) {
+            throw new IllegalStateException(
+                    "Cannot delete an exercise used in a therapy protocol."
+            );
+        }
+
+        // Remove the exercise from the library.
+        if (!repository.delete(exercise)) {
+            throw new IllegalArgumentException(
+                    "Exercise not found in the library."
+            );
+        }
+    }
+    
 }
