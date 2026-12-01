@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.RadioButton?>
+<?import javafx.scene.control.ToggleGroup?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Button?>
+
+<!--
+    View for editing rehabilitation exercises (T1.03.2).
+    Displays the current exercise parameters and allows
+    the clinician to modify them.
+    Changes are applied only after validation and confirmation.
+    Existing therapy protocols must remain unchanged.
+-->
+<!-- The main container is linked to EditExerciseController,
+     which manages UI components and user interactions. -->
+     
+<VBox xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="edu.unisa.telerehab.controller.EditExerciseController"
+      spacing="12.0"
+      prefWidth="500.0">
+
+    <!-- Defines the internal spacing between
+     the components and the container borders. -->
+     
+    <padding>
+        <Insets top="16.0" right="16.0"
+                bottom="16.0" left="16.0"/>
+    </padding>
+
+    <!-- Header of the exercise editing view. -->
+    
+    <Label text="Edit Rehabilitation Exercise"
+           style="-fx-font-size: 18px; -fx-font-weight: bold;"/>
+    <!-- Editable field for the exercise name. -->
+    
+    <Label text="Exercise name"/>
+    <TextField fx:id="nameField"
+               promptText="Enter exercise name"/>
+
+    <!-- Anatomical district -->
+    
+    <Label text="Anatomical district"/>
+    <TextField fx:id="anatomicalDistrictField"
+               promptText="Enter anatomical district"/>
+    
+        <!-- Exercise mode -->
+        
+    <Label text="Exercise mode"/>
+
+    <!-- A ToggleGroup ensures that only one exercise mode
+     can be selected at a time. -->
+     
+    <fx:define>
+        <ToggleGroup fx:id="exerciseModeGroup"/>
+    </fx:define>
+    
+    <!-- Radio buttons arranged horizontally.
+         The clinician can choose between duration and repetitions. -->
+         
+    <HBox spacing="15.0">
+        <RadioButton fx:id="durationRadioButton"
+                     text="Duration"
+                     toggleGroup="$exerciseModeGroup"
+                     selected="true"/>
+        <RadioButton fx:id="repetitionsRadioButton"
+                     text="Repetitions"
+                     toggleGroup="$exerciseModeGroup"/>
+    </HBox>
+
+    <!-- Input field for the exercise duration in seconds.
+     Enabled when the duration mode is selected. -->
+     
+    <Label text="Duration (seconds)"/>
+    <TextField fx:id="durationField"
+               promptText="Enter duration"/>
+
+    <!-- Input field for the target number of repetitions.
+     Initially disabled because duration is the default mode.
+     The controller will manage its enabled state. -->
+     
+    <Label text="Target repetitions"/>
+    <TextField fx:id="repetitionsField"
+               promptText="Enter repetitions"
+               disable="true"/>
+    
+    <!-- Dropdown menu for selecting the exercise intensity.
+     The available values will be loaded by the controller
+     from the IntensityLevel enum. -->
+     
+    <Label text="Intensity level"/>
+    <ComboBox fx:id="intensityComboBox"
+              promptText="Select intensity level"
+              maxWidth="Infinity"/>
+
+    <!-- Input field for the maximum safe heart rate in BPM.
+     The entered value will be validated by ExerciseService
+     before updating the exercise. -->
+     
+    <Label text="Maximum safe heart rate (BPM)"/>
+    <TextField fx:id="maxSafeHeartRateField"
+               promptText="Enter maximum safe heart rate"/>
+    
+    <!-- Action buttons aligned to the right.
+     The clinician can save or discard the changes. -->
+
+    <HBox spacing="10.0" alignment="CENTER_RIGHT">
+        <Button fx:id="cancelButton"
+                text="Cancel"/>
+        <Button fx:id="saveButton"
+                text="Save Changes"/>
+    </HBox>
+    
+</VBox>
