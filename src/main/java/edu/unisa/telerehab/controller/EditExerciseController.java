@@ -95,7 +95,7 @@ public class EditExerciseController {
         if (exercise.getDuration() != null) {
 
             durationRadioButton.setSelected(true); //seleziona il RadioButton corrispondente
-            durationField.setText(exercise.getDuration().toString()); //String.valueOf() converte il valore numerico in una stringa
+            durationField.setText(exercise.getDuration().toString()); 
             repetitionsField.clear();
 
         } else {
