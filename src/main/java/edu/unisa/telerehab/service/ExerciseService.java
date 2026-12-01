@@ -6,6 +6,7 @@ package edu.unisa.telerehab.service;
 
 import edu.unisa.telerehab.model.RehabilitationExercise;
 import edu.unisa.telerehab.model.IntensityLevel;
+import edu.unisa.telerehab.repository.ExerciseRepository;
 
 /**
  * Provides services for managing rehabilitation exercises.
@@ -15,33 +16,55 @@ import edu.unisa.telerehab.model.IntensityLevel;
  * @author Anna
  */
 public class ExerciseService {
-    
+
+    private final ExerciseRepository repository;
+
     /**
-     * 
+     * Creates an exercise service with a new repository.
+     */
+    public ExerciseService() {
+        this(new ExerciseRepository());
+    }
+
+    /**
+     * Creates an exercise service using the provided repository.
+     *
+     * @param repository the repository used to store exercises
+     */
+    public ExerciseService(ExerciseRepository repository) {
+        this.repository = repository;
+    }
+
+    /**
+     *
      * @param name the name of the exercise
      * @param anatomicalDistrict the anatomical district involved
-     * @param duration the exercise duration in seconds, or null if not specified
-     * @param targetRepetitions the target number of repetitions, or null if not specified
+     * @param duration the exercise duration in seconds, or null if not
+     * specified
+     * @param targetRepetitions the target number of repetitions, or null if not
+     * specified
      * @param intensityLevel the intensity level of the exercise
      * @param maxSafeHeartRate the maximum safe heart rate in BPM
      * @return the created rehabilitation exercise
      * @throws IllegalArgumentException if the exercise data is invalid
      */
+
     public RehabilitationExercise createExercise(
-        String name,String anatomicalDistrict, Integer duration, Integer targetRepetitions, IntensityLevel intensityLevel, Integer maxSafeHeartRate) {
+            String name, String anatomicalDistrict, Integer duration, Integer targetRepetitions, IntensityLevel intensityLevel, Integer maxSafeHeartRate) {
 
         RehabilitationExercise exercise = new RehabilitationExercise(
-            name, anatomicalDistrict, duration, targetRepetitions, intensityLevel, maxSafeHeartRate
+                name, anatomicalDistrict, duration, targetRepetitions, intensityLevel, maxSafeHeartRate
         );
 
         if (!exercise.isValid()) {
             throw new IllegalArgumentException(
-                "Invalid rehabilitation exercise data."
+                    "Invalid rehabilitation exercise data."
             );
         }
-
+        repository.save(exercise);
         return exercise;
     }
+
     /**
      * Updates an existing rehabilitation exercise. The original exercise
      * remains unchanged if the new data is invalid.
