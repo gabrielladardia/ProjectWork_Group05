@@ -12,7 +12,8 @@ import java.util.List;
  * Provides services for managing therapy protocols.
  *
  * This class contains the business logic related to protocol
- * creation, validation, storage and exercise addition.
+ * creation, validation, storage, retrieval, deletion
+ * and exercise addition.
  * @author alisiaromano
  * @author Francesco
  */
@@ -30,8 +31,6 @@ public class ProtocolService {
     }   
     
     /**
-     * Adds a rehabilitation exercise to the end of the protocol's exercise sequence.
-     *
      * The exercise is not added directly: an independent copy
      * ({@link ProtocolExercise}) is created, so later changes to the original
      * exercise do not affect the protocol.
@@ -73,9 +72,41 @@ public class ProtocolService {
     public List<TherapyProtocol> getProtocols() {
         return repository.findAll();
     }    
+
+    /**
+     * Deletes a selected therapy protocol.
+     * @param protocol the therapy protocol to delete
+     * @return true if the protocol was removed, false otherwise
+     * @throws IllegalArgumentException if the protocol is null
+     */
     
-    public ProtocolExercise addExerciseToProtocol(TherapyProtocol protocol,
-                                                  RehabilitationExercise exercise) {
+    public boolean deleteProtocol(TherapyProtocol protocol) {
+
+        //Validate the selected protocol
+        if (protocol == null) {
+            throw new IllegalArgumentException("Protocol cannot be null");
+        }
+
+        //Remove only the selected protocol
+        return repository.remove(protocol);
+    }    
+
+    /**
+     * Adds a rehabilitation exercise to the end of the protocol's exercise sequence.
+     *
+     * The exercise is not added directly: an independent copy
+     * ({@link ProtocolExercise}) is created, so later changes to the original
+     * exercise do not affect the protocol.
+     *
+     * @param protocol the therapy protocol to which the exercise is added
+     * @param exercise the rehabilitation exercise selected from the available ones
+     * @return the protocol exercise that was added to the protocol
+     * @throws IllegalArgumentException if the protocol is null or invalid,
+     *         or if the exercise is null or invalid
+     */
+    
+    public ProtocolExercise addExerciseToProtocol(TherapyProtocol protocol,RehabilitationExercise exercise) {
+        
         // Validate the protocol
         if (protocol == null || !protocol.isValid()) {
             throw new IllegalArgumentException("Invalid therapy protocol.");

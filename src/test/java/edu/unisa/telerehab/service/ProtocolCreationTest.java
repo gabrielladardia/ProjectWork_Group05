@@ -46,30 +46,26 @@ class ProtocolCreationTest {
 
     @Test
     void testCreateProtocolWithNullName() {
-        assertThrows(IllegalArgumentException.class, () -> {
-            service.createProtocol(null, ClinicalProfileType.ATHLETIC);
-        });
+        assertThrows(IllegalArgumentException.class,
+                () -> service.createProtocol(null, ClinicalProfileType.ATHLETIC));
     }
 
     @Test
     void testCreateProtocolWithEmptyName() {
-        assertThrows(IllegalArgumentException.class, () -> {
-            service.createProtocol("", ClinicalProfileType.ATHLETIC);
-        });
+        assertThrows(IllegalArgumentException.class,
+                () -> service.createProtocol("", ClinicalProfileType.ATHLETIC));
     }
 
     @Test
     void testCreateProtocolWithBlankName() {
-        assertThrows(IllegalArgumentException.class, () -> {
-            service.createProtocol("   ", ClinicalProfileType.ATHLETIC);
-        });
+        assertThrows(IllegalArgumentException.class,
+                () -> service.createProtocol("   ", ClinicalProfileType.ATHLETIC));
     }
 
     @Test
     void testCreateProtocolWithNullProfile() {
-        assertThrows(IllegalArgumentException.class, () -> {
-            service.createProtocol("Rehabilitation Protocol", null);
-        });
+        assertThrows(IllegalArgumentException.class,
+                () -> service.createProtocol("Rehabilitation Protocol", null));
     }
 
     @Test
@@ -84,11 +80,11 @@ class ProtocolCreationTest {
 
     @Test
     void testInvalidProtocolIsNotStored() {
-        TherapyProtocol existing = service.createProtocol("Cardiac Rehabilitation", ClinicalProfileType.CARDIAC_REHAB);
+        TherapyProtocol existing = service.createProtocol(
+                "Cardiac Rehabilitation", ClinicalProfileType.CARDIAC_REHAB);
 
-        assertThrows(IllegalArgumentException.class, () -> {
-            service.createProtocol("", ClinicalProfileType.ATHLETIC);
-        });
+        assertThrows(IllegalArgumentException.class,
+                () -> service.createProtocol("", ClinicalProfileType.ATHLETIC));
 
         assertEquals(1, service.getProtocols().size());
         assertSame(existing, service.getProtocols().get(0));

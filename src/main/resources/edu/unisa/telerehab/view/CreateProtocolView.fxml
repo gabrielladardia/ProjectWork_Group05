@@ -10,8 +10,8 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
-<!-- Allows clinicians to create therapy protocols, view available protocols and inspect their details.
-    Tasks: T1.05.5, T1.06.2, T1.06.3.
+<!-- Allows clinicians to create, view and delete therapy protocols and inspect their details.
+    Tasks: T1.05.5, T1.06.2, T1.06.3, T1.07.2.
     Controller: CreateProtocolController. -->
 
 <BorderPane prefWidth="900.0" prefHeight="550.0"
@@ -60,6 +60,13 @@
 
                     <ListView fx:id="protocolListView"
                               VBox.vgrow="ALWAYS"/>
+                    
+                    <!-- Delete the selected therapy protocol -->
+                    <Button fx:id="deleteProtocolButton"
+                            text="Delete protocol"
+                            onAction="#onDeleteProtocol"
+                            disable="true"/>
+
                 </VBox>
 
                 <!-- Selected protocol details -->
