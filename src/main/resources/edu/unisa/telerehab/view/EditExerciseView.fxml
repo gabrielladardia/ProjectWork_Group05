@@ -108,12 +108,13 @@
     
     <!-- Action buttons aligned to the right.
      The clinician can save or discard the changes. -->
-
     <HBox spacing="10.0" alignment="CENTER_RIGHT">
         <Button fx:id="cancelButton"
-                text="Cancel"/>
+                text="Cancel"
+                onAction="#onCancel"/>
         <Button fx:id="saveButton"
-                text="Save Changes"/>
+                text="Save Changes"
+                onAction="#onSaveChanges"/>
     </HBox>
-    
+
 </VBox>
