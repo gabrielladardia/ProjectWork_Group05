@@ -1,0 +1,95 @@
+package edu.unisa.telerehab.service;
+
+import edu.unisa.telerehab.model.ProtocolExercise;
+import edu.unisa.telerehab.model.RehabilitationExercise;
+import edu.unisa.telerehab.model.TherapyProtocol;
+import edu.unisa.medsim.ClinicalProfileType;
+import edu.unisa.telerehab.repository.ProtocolRepository;
+import edu.unisa.telerehab.repository.InMemoryProtocolRepository;
+import java.util.List;
+
+/**
+ * Provides services for managing therapy protocols.
+ *
+ * This class contains the business logic related to protocol
+ * creation, validation, storage and exercise addition.
+ * @author alisiaromano
+ * @author Francesco
+ */
+
+public class ProtocolService {
+    
+    private final ProtocolRepository repository;
+
+    public ProtocolService() {
+        this(new InMemoryProtocolRepository());
+    }
+
+    public ProtocolService(ProtocolRepository repository) {
+        this.repository = repository;
+    }   
+    
+    /**
+     * Adds a rehabilitation exercise to the end of the protocol's exercise sequence.
+     *
+     * The exercise is not added directly: an independent copy
+     * ({@link ProtocolExercise}) is created, so later changes to the original
+     * exercise do not affect the protocol.
+     *
+     * @param protocol the therapy protocol to which the exercise is added
+     * @param exercise the rehabilitation exercise selected from the available ones
+     * @return the protocol exercise that was added to the protocol
+     * @throws IllegalArgumentException if the protocol is null or invalid,
+     *         or if the exercise is null or invalid
+     */
+    
+    /**
+     * Creates and stores a new therapy protocol.
+     * @param name the name of the therapy protocol
+     * @param targetPatientProfile the target patient profile
+     * @return the created therapy protocol
+     * @throws IllegalArgumentException if the protocol data is invalid
+     */
+    
+    public TherapyProtocol createProtocol(String name, ClinicalProfileType targetPatientProfile) {
+
+        TherapyProtocol protocol = new TherapyProtocol(name, targetPatientProfile);
+
+        //Validate the protocol
+        if (!protocol.isValid()) {
+            throw new IllegalArgumentException("Invalid therapy protocol data.");
+        }
+
+        //Store the validated protocol
+        repository.add(protocol);
+
+        return protocol;
+    }
+    
+    /**
+     * Returns all available therapy protocols.
+     * @return the list of stored therapy protocols
+     */
+    public List<TherapyProtocol> getProtocols() {
+        return repository.findAll();
+    }    
+    
+    public ProtocolExercise addExerciseToProtocol(TherapyProtocol protocol,
+                                                  RehabilitationExercise exercise) {
+        // Validate the protocol
+        if (protocol == null || !protocol.isValid()) {
+            throw new IllegalArgumentException("Invalid therapy protocol.");
+        }
+
+        // Validate the exercise
+        if (exercise == null || !exercise.isValid()) {
+            throw new IllegalArgumentException("Invalid rehabilitation exercise.");
+        }
+
+        // Create an independent copy and append it to the protocol
+        ProtocolExercise protocolExercise = new ProtocolExercise(exercise);
+        protocol.addExercise(protocolExercise);
+
+        return protocolExercise;
+    }
+}
