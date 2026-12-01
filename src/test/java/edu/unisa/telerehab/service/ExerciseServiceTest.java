@@ -7,6 +7,7 @@ package edu.unisa.telerehab.service;
 import edu.unisa.telerehab.model.IntensityLevel;
 import edu.unisa.telerehab.model.RehabilitationExercise;
 import org.junit.jupiter.api.Test;
+import edu.unisa.telerehab.model.ProtocolExercise;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -237,4 +238,101 @@ public class ExerciseServiceTest {
             );
         });
     }
+    
+    /**
+     * Verifies that an update with an invalid maximum heart rate
+     * is rejected and all original parameters remain unchanged.
+     */
+    @Test
+    void testUpdateExerciseWithInvalidHeartRate() {
+
+        // Arrange: create a valid exercise.
+        RehabilitationExercise exercise = service.createExercise(
+                "Knee Extension", "Knee", 30, null,
+                IntensityLevel.MEDIUM, 120
+        );
+
+        // Act and Assert: reject an invalid update.
+        assertThrows(IllegalArgumentException.class, () -> {
+            service.updateExercise(
+                    exercise, "Knee Flexion", "Leg", 45, null,
+                    IntensityLevel.HIGH, 300
+            );
+        });
+
+        // Assert: verify that the original values are preserved.
+        assertEquals("Knee Extension", exercise.getName());
+        assertEquals("Knee", exercise.getAnatomicalDistrict());
+        assertEquals(30, exercise.getDuration());
+        assertNull(exercise.getTargetRepetitions());
+        assertEquals(IntensityLevel.MEDIUM, exercise.getIntensityLevel());
+        assertEquals(120, exercise.getMaxSafeHeartRate());
+    }
+    /**
+     * Verifies that an exercise cannot be updated
+     * with both duration and target repetitions.
+     */
+    @Test
+    void testUpdateExerciseWithBothModes() {
+
+        // Arrange: create a valid duration-based exercise.
+        RehabilitationExercise exercise = service.createExercise(
+                "Knee Extension", "Knee", 30, null,
+                IntensityLevel.MEDIUM, 120
+        );
+
+        // Act and Assert: reject an update containing both modes.
+        assertThrows(IllegalArgumentException.class, () -> {
+            service.updateExercise(
+                    exercise, "Knee Extension", "Knee", 45, 15,
+                    IntensityLevel.MEDIUM, 120
+            );
+        });
+
+        // Assert: verify that the original mode is preserved.
+        assertEquals(30, exercise.getDuration());
+        assertNull(exercise.getTargetRepetitions());
+        assertTrue(exercise.isValid());
+    }
+    /**
+     * Verifies that updating a library exercise does not affect
+     * existing protocol exercise copies.
+     * New copies must use the updated parameters.
+     */
+    @Test
+    void testUpdateExercisePreservesProtocolCopy() {
+
+        // Arrange: create an exercise and its protocol copy.
+        RehabilitationExercise exercise = service.createExercise(
+                "Knee Extension", "Knee", 30, null,
+                IntensityLevel.MEDIUM, 120
+        );
+
+        ProtocolExercise existingCopy = new ProtocolExercise(exercise);
+
+        // Act: update the original library exercise.
+        service.updateExercise(
+                exercise, "Knee Flexion", "Leg", null, 15,
+                IntensityLevel.HIGH, 140
+        );
+
+        // Assert: verify that the existing copy remains unchanged.
+        assertEquals("Knee Extension", existingCopy.getName());
+        assertEquals("Knee", existingCopy.getAnatomicalDistrict());
+        assertEquals(30, existingCopy.getDuration());
+        assertNull(existingCopy.getTargetRepetitions());
+        assertEquals(IntensityLevel.MEDIUM, existingCopy.getIntensityLevel());
+        assertEquals(120, existingCopy.getMaxSafeHeartRate());
+
+        // Verify that a new copy uses the updated parameters.
+        ProtocolExercise newCopy = new ProtocolExercise(exercise);
+
+        assertEquals("Knee Flexion", newCopy.getName());
+        assertEquals("Leg", newCopy.getAnatomicalDistrict());
+        assertNull(newCopy.getDuration());
+        assertEquals(15, newCopy.getTargetRepetitions());
+        assertEquals(IntensityLevel.HIGH, newCopy.getIntensityLevel());
+        assertEquals(140, newCopy.getMaxSafeHeartRate());
+}
+    
 }
