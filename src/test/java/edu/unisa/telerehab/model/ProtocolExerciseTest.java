@@ -11,10 +11,7 @@ class ProtocolExerciseTest {
 
     //Helper method to create a valid exercise
     private RehabilitationExercise createValidExercise() {
-        return new RehabilitationExercise(
-            "Knee Extension", "Knee", 30, null,
-            IntensityLevel.MEDIUM, 120
-        );
+        return new RehabilitationExercise("Knee Extension", "Knee", 30, null,IntensityLevel.MEDIUM, 120);
     }
 
     @Test
