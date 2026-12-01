@@ -92,46 +92,64 @@ public class RehabilitationExercise {
         this.maxSafeHeartRate = maxSafeHeartRate;
     }
 
+    
     /**
-     * Checks whether the exercise contains valid data.
-     * @return true if all exercise attributes satisfy the validation rules,
-     *         false otherwise.
-     */
-    public boolean isValid() {
-        // Check exercise name
+    * Checks whether the exercise contains valid data.
+    *
+    * @return true if all exercise parameters are valid
+    */
+   public boolean isValid() {
+       return getValidationError() == null;
+   }
+
+   /**
+    * Returns the first validation error found in the exercise data.
+    *
+    * @return the error message, or null if the exercise is valid
+    */
+   public String getValidationError() {
+
         if (name == null || name.trim().isEmpty()) {
-            return false;
-        }
-        // Check anatomical district
-        if (anatomicalDistrict == null || anatomicalDistrict.trim().isEmpty()) {
-            return false;
-        }
-        // Exactly one of duration or targetRepetitions must be specified
-        if ((duration == null && targetRepetitions == null) ||
-            (duration != null && targetRepetitions != null)) {
-        return false;
+           return "Exercise name is required.";
         }
 
-        // Duration must be positive, if specified
+        if (anatomicalDistrict == null ||
+            anatomicalDistrict.trim().isEmpty()) {
+           return "Anatomical district is required.";
+        }
+
+        if (duration == null && targetRepetitions == null) {
+            return "Enter a duration or target repetitions.";
+        }
+
+        if (duration != null && targetRepetitions != null) {
+            return "Specify either duration or target repetitions, not both.";
+        }
+
         if (duration != null && duration <= 0) {
-            return false;
+            return "Duration must be greater than zero.";
         }
-        // Target repetitions must be positive, if specified
+
         if (targetRepetitions != null && targetRepetitions <= 0) {
-            return false;
+            return "Target repetitions must be greater than zero.";
         }
-        // Check intensity level
+
         if (intensityLevel == null) {
-            return false;
+            return "Please select an intensity level.";
         }
-        // Maximum safe heart rate must be within the accepted range
-        if (maxSafeHeartRate == null ||
-            maxSafeHeartRate < MIN_SAFE_HEART_RATE ||
-            maxSafeHeartRate > MAX_SAFE_HEART_RATE) {
-            return false;
+
+        if (maxSafeHeartRate == null) {
+            return "Maximum safe heart rate is required.";
         }
-    
-        return true;
+
+        if (maxSafeHeartRate < MIN_SAFE_HEART_RATE ||
+                maxSafeHeartRate > MAX_SAFE_HEART_RATE) {
+            return "Maximum safe heart rate must be between "
+                    + MIN_SAFE_HEART_RATE + " and "
+                    + MAX_SAFE_HEART_RATE + " BPM.";
+        }
+
+        return null;
     }
 
     @Override

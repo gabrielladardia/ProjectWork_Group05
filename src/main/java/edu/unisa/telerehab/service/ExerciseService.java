@@ -7,6 +7,7 @@ package edu.unisa.telerehab.service;
 import edu.unisa.telerehab.model.RehabilitationExercise;
 import edu.unisa.telerehab.model.IntensityLevel;
 import edu.unisa.telerehab.repository.ExerciseRepository;
+import java.util.List;
 
 /**
  * Provides services for managing rehabilitation exercises.
@@ -56,11 +57,11 @@ public class ExerciseService {
                 name, anatomicalDistrict, duration, targetRepetitions, intensityLevel, maxSafeHeartRate
         );
 
-        if (!exercise.isValid()) {
-            throw new IllegalArgumentException(
-                    "Invalid rehabilitation exercise data."
-            );
+        String validationError = exercise.getValidationError();
+        if (validationError != null) {
+            throw new IllegalArgumentException(validationError);
         }
+        
         repository.save(exercise);
         return exercise;
     }
@@ -106,5 +107,14 @@ public class ExerciseService {
         exercise.setTargetRepetitions(targetRepetitions);
         exercise.setIntensityLevel(intensityLevel);
         exercise.setMaxSafeHeartRate(maxSafeHeartRate);
+    }
+    
+    /**
+     * Retrieves all rehabilitation exercises from the exercise library.
+     *
+     * @return the list of stored rehabilitation exercises
+     */
+    public List<RehabilitationExercise> getAllExercises() {
+        return repository.findAll();
     }
 }
