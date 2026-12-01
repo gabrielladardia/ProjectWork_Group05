@@ -12,6 +12,9 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Button;
 import edu.unisa.telerehab.model.IntensityLevel;
 import edu.unisa.telerehab.model.RehabilitationExercise;
+import edu.unisa.telerehab.service.ExerciseService;
+import javafx.scene.control.Alert;
+import javafx.stage.Stage;
 
 /**
  ** Controller responsible for the rehabilitation exercise editing view. Loads
@@ -59,6 +62,8 @@ public class EditExerciseController {
 
     // Reference to the original exercise selected for editing.
     private RehabilitationExercise selectedExercise;
+    // Service responsible for validating and updating rehabilitation exercises.
+    private ExerciseService exerciseService;
 
     /**
      * Initializes the UI after the FXML file is loaded. Populates the dropdown
@@ -67,12 +72,12 @@ public class EditExerciseController {
     @FXML
     private void initialize() {
         intensityComboBox.getItems().setAll(IntensityLevel.values());
-        
+
         durationField.disableProperty().bind(
-            durationRadioButton.selectedProperty().not());
+                durationRadioButton.selectedProperty().not());
 
         repetitionsField.disableProperty().bind(
-            repetitionsRadioButton.selectedProperty().not());
+                repetitionsRadioButton.selectedProperty().not());
     }
 
     /**
@@ -83,9 +88,9 @@ public class EditExerciseController {
      */
     public void setExercise(RehabilitationExercise exercise) {
         if (exercise == null) {
-            throw new IllegalArgumentException("Exercise cannot be null.");        
+            throw new IllegalArgumentException("Exercise cannot be null.");
         }
-        
+
         this.selectedExercise = exercise;
         nameField.setText(exercise.getName());
         anatomicalDistrictField.setText(
@@ -95,7 +100,7 @@ public class EditExerciseController {
         if (exercise.getDuration() != null) {
 
             durationRadioButton.setSelected(true); //seleziona il RadioButton corrispondente
-            durationField.setText(exercise.getDuration().toString()); 
+            durationField.setText(exercise.getDuration().toString());
             repetitionsField.clear();
 
         } else {
@@ -107,8 +112,100 @@ public class EditExerciseController {
         // Selects the original exercise intensity level.
         intensityComboBox.setValue(exercise.getIntensityLevel());
         // Populates the maximum safe heart rate field.
-        maxSafeHeartRateField.setText(
-                exercise.getMaxSafeHeartRate().toString());
+        maxSafeHeartRateField.setText(exercise.getMaxSafeHeartRate().toString());
     }
 
+    /**
+     * Sets the shared service used to manage rehabilitation exercises.
+     *
+     */
+    public void setExerciseService(ExerciseService exerciseService) {
+        this.exerciseService = exerciseService;
+    }
+
+    /**
+     * Handles the save action by retrieving the updated parameters entered by
+     * the clinician.
+     */
+    @FXML
+    private void onSaveChanges() {
+        
+        // Ensures that the service and the selected exercise
+        // are available before saving.
+        
+        if (exerciseService == null || selectedExercise == null) {
+            showError("Exercise editing is not correctly initialized.");
+            return;
+        }
+        try {
+            String name = nameField.getText();
+            String anatomicalDistrict = anatomicalDistrictField.getText();
+            IntensityLevel intensityLevel = intensityComboBox.getValue();
+
+            // Initializes both parameters to null because
+            // only one exercise mode can be used.
+            Integer duration = null;
+            Integer targetRepetitions = null;
+
+            // Retrieves and converts the value of the selected exercise mode.
+            if (durationRadioButton.isSelected()) {
+
+                duration = Integer.valueOf(durationField.getText().trim());
+
+            } else if (repetitionsRadioButton.isSelected()) {
+
+                targetRepetitions = Integer.valueOf(repetitionsField.getText().trim());
+            }
+            // Retrieves and converts the maximum safe heart rate.
+
+            Integer maxSafeHeartRate = Integer.valueOf(maxSafeHeartRateField.getText().trim());
+
+            // Updates the selected exercise through the service,
+            // which validates the new parameters before applying changes.      
+            exerciseService.updateExercise(
+                    selectedExercise,
+                    name,
+                    anatomicalDistrict,
+                    duration,
+                    targetRepetitions,
+                    intensityLevel,
+                    maxSafeHeartRate
+            );
+            
+            closeWindow(); // Closes the window only after a successful update.
+            
+        } catch (NumberFormatException e) {
+            showError("Please enter valid integer values.");
+
+        } catch (IllegalArgumentException e) {
+            showError(e.getMessage());
+        }
+
+    }
+    
+    /**
+    * Displays an error dialog to inform the clinician
+    * when the entered parameters are invalid.
+    * @param message the error message to display
+    */
+    private void showError(String message) {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle("Error");
+        alert.setHeaderText("Unable to update exercise");
+        alert.setContentText(message);
+        alert.showAndWait();
+       }
+    /**
+    * Closes the exercise editing window by retrieving
+    * the stage associated with the save button.
+    */
+    private void closeWindow() {
+        Stage stage = (Stage) saveButton.getScene().getWindow();
+        stage.close();
+    }   
+    // Handles cancellation without modifying the original exercise.
+    @FXML
+    private void onCancel() {
+        closeWindow();
+    }
 }
