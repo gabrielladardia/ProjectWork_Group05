@@ -13,10 +13,10 @@ class TherapyProtocolTest {
 
     //Helper method to create a valid protocol
     private TherapyProtocol createValidProtocol() {
-        return new TherapyProtocol("Cardiac Rehabilitation",ClinicalProfileType.CARDIAC_REHAB);
+        return new TherapyProtocol("Cardiac Rehabilitation", ClinicalProfileType.CARDIAC_REHAB);
     }
     
-    // Helper method to create a valid protocol exercise
+    //Helper method to create a valid protocol exercise
     private ProtocolExercise createValidProtocolExercise() {
         RehabilitationExercise exercise = new RehabilitationExercise("Knee Extension", "Knee", 30, null,IntensityLevel.MEDIUM, 120);
 
@@ -35,8 +35,7 @@ class TherapyProtocolTest {
 
     @Test
     void testProtocolWithoutName() {
-        TherapyProtocol protocol = new TherapyProtocol(null, ClinicalProfileType.CARDIAC_REHAB
-);
+        TherapyProtocol protocol = new TherapyProtocol(null, ClinicalProfileType.CARDIAC_REHAB);
         assertFalse(protocol.isValid());
 
         protocol = new TherapyProtocol("", ClinicalProfileType.CARDIAC_REHAB);
