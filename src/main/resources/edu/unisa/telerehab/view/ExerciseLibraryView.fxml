@@ -6,6 +6,7 @@
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.control.Button?>
 
 <!-- View for displaying rehabilitation exercises and their details. -->
 
@@ -34,7 +35,14 @@
 
                 <ListView fx:id="exerciseListView"
                           VBox.vgrow="ALWAYS"/>
+                <!-- Actions for editing and deleting the selected exercise. -->
+                <HBox spacing="10.0">
+                    <Button text="Edit exercise"
+                            onAction="#onEditExercise"/>
 
+                    <Button text="Delete exercise"
+                            onAction="#onDeleteExercise"/>
+                </HBox>
             </VBox>
 
             <!-- Selected exercise details -->
