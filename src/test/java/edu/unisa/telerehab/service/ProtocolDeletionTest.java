@@ -67,7 +67,27 @@ class ProtocolDeletionTest {
         assertEquals(1, second.getExercises().size());
         assertSame(exercise, second.getExercises().get(0));
     }
+    
+    @Test
+    void testPreserveExerciseLibrary() {
 
+        ExerciseService exerciseService = new ExerciseService();
+        RehabilitationExercise exercise = exerciseService.createExercise("Knee Extension", "Knee", 30, null, IntensityLevel.MEDIUM, 120);
+        TherapyProtocol protocol = createValidProtocol();
+        service.addExerciseToProtocol(protocol, exercise);
+        assertTrue(service.deleteProtocol(protocol));
+
+        //Verify that the exercise library remains unchanged
+        assertEquals(1, exerciseService.getAllExercises().size());
+        assertSame(exercise, exerciseService.getAllExercises().get(0));
+        assertEquals("Knee Extension", exercise.getName());
+        assertEquals("Knee", exercise.getAnatomicalDistrict());
+        assertEquals(30, exercise.getDuration());
+        assertNull(exercise.getTargetRepetitions());
+        assertEquals(IntensityLevel.MEDIUM, exercise.getIntensityLevel());
+        assertEquals(120, exercise.getMaxSafeHeartRate());
+    }
+    
     @Test
     void testDeleteProtocolWithDuplicateName() {
 
