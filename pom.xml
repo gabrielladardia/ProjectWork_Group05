@@ -51,7 +51,7 @@
                 <artifactId>javafx-maven-plugin</artifactId>
                 <version>0.0.8</version>
                 <configuration>
-                    <mainClass>edu.unisa.telerehab.ExerciseSelectionDemoApp</mainClass>
+                    <mainClass>edu.unisa.telerehab.TelerehabApplication</mainClass>
                 </configuration>
             </plugin>
         </plugins>

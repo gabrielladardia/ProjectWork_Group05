@@ -66,17 +66,15 @@ class ProtocolExerciseTest {
         RehabilitationExercise exercise = createValidExercise();
         exercise.setTargetRepetitions(15);
 
-        assertThrows(IllegalArgumentException.class, () -> {
-            new ProtocolExercise(exercise);
-        });
+        assertThrows(IllegalArgumentException.class,
+                () -> new ProtocolExercise(exercise));
     }
 
     @Test
     void testNullExercise() {
 
-        assertThrows(IllegalArgumentException.class, () -> {
-            new ProtocolExercise(null);
-        });
+        assertThrows(IllegalArgumentException.class,
+                () -> new ProtocolExercise(null));
     }
     
     @Test

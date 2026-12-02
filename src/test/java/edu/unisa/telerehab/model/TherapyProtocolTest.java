@@ -89,9 +89,8 @@ class TherapyProtocolTest {
     void testAddNullExercise() {
         TherapyProtocol protocol = createValidProtocol();
 
-        assertThrows(IllegalArgumentException.class, () -> {
-            protocol.addExercise(null);
-        });
+        assertThrows(IllegalArgumentException.class,
+                () -> protocol.addExercise(null));
 
         assertTrue(protocol.getExercises().isEmpty());
     }

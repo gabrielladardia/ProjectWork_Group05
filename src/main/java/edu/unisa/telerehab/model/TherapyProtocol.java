@@ -38,17 +38,7 @@ public class TherapyProtocol {
      * @return true if the protocol is valid, false otherwise
      */
     public boolean isValid() {
-        //Check protocol name
-        if (name == null || name.trim().isEmpty()) {
-            return false;
-        }
-
-        //Check target patient profile
-        if (targetPatientProfile == null) {
-            return false;
-        }
-
-        return true;
+        return name != null && !name.trim().isEmpty() && targetPatientProfile != null;
     }
 
     /**
