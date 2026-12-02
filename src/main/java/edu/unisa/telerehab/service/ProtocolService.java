@@ -91,5 +91,36 @@ public class ProtocolService {
         protocol.addExercise(protocolExercise);
 
         return protocolExercise;
-    }
+    }  
+    /**
+    * Removes a selected exercise from a therapy protocol
+    * without modifying the exercise library.
+    *
+    * @param protocol the therapy protocol
+    * @param exercise the protocol exercise to remove
+    * @throws IllegalArgumentException if the protocol or exercise
+    * is invalid, or the exercise is not found in the protocol
+    */
+   public void removeExerciseFromProtocol(
+           TherapyProtocol protocol,
+           ProtocolExercise exercise) {
+       // Validate the protocol.
+       if (protocol == null || !protocol.isValid()) {
+           throw new IllegalArgumentException(
+                   "Invalid therapy protocol."
+           );
+       }
+       // Check that an exercise is selected.
+       if (exercise == null) {
+           throw new IllegalArgumentException(
+                   "Invalid protocol exercise."
+           );
+       }
+       // Remove only the selected protocol exercise.
+       if (!protocol.removeExercise(exercise)) {
+           throw new IllegalArgumentException(
+                   "Exercise not found in the protocol."
+           );
+       }
+   }
 }
