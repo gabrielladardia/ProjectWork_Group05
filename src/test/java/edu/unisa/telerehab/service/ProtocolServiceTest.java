@@ -161,4 +161,97 @@ public class ProtocolServiceTest {
         assertEquals(1, protocol.getExercises().size());
         assertSame(existing, protocol.getExercises().get(0));
     }
+    /**
+     * Verifies that an exercise can be removed from a therapy protocol.
+     */
+    @Test
+    void testRemoveExerciseFromProtocol() {
+        TherapyProtocol protocol = createValidProtocol();
+
+        ProtocolExercise exercise = service.addExerciseToProtocol(
+                protocol, createValidExercise()
+        );
+
+        service.removeExerciseFromProtocol(protocol, exercise);
+
+        assertTrue(protocol.getExercises().isEmpty());
+    }
+
+    /**
+     * Verifies that removing an exercise preserves the order of the remaining
+     * exercises.
+     */
+    @Test
+    void testRemoveExercisePreservesOrder() {
+        TherapyProtocol protocol = createValidProtocol();
+        ProtocolExercise first = service.addExerciseToProtocol(protocol, createValidExercise());
+        ProtocolExercise second = service.addExerciseToProtocol(protocol, createValidExercise());
+        ProtocolExercise third = service.addExerciseToProtocol(protocol, createValidExercise());
+        service.removeExerciseFromProtocol(protocol, second);
+
+        assertEquals(2, protocol.getExercises().size());
+        assertSame(first, protocol.getExercises().get(0));
+        assertSame(third, protocol.getExercises().get(1));
+    }
+
+    /**
+     * Verifies that an exercise not contained in the protocol cannot be
+     * removed.
+     */
+    @Test
+    void testRemoveNonExistingProtocolExercise() {
+        TherapyProtocol protocol = createValidProtocol();
+        ProtocolExercise existing = service.addExerciseToProtocol(protocol, createValidExercise());     
+        ProtocolExercise other = new ProtocolExercise(createValidExercise());
+        assertThrows(IllegalArgumentException.class, ()-> service.removeExerciseFromProtocol(protocol, other));
+
+        assertEquals(1, protocol.getExercises().size());
+        assertSame(existing, protocol.getExercises().get(0));
+    }
+    /**
+     * Verifies that removing an exercise from a null protocol is not allowed.
+     */
+    @Test
+    void testRemoveExerciseFromNullProtocol() {
+        ProtocolExercise exercise = new ProtocolExercise(createValidExercise());
+
+        assertThrows(IllegalArgumentException.class, ()-> service.removeExerciseFromProtocol(null, exercise));
+    }
+    /**
+     * Verifies that removing a null exercise from a protocol is not allowed.
+     */
+    @Test
+    void testRemoveNullProtocolExercise() {
+        TherapyProtocol protocol = createValidProtocol();
+        assertThrows(IllegalArgumentException.class, ()-> service.removeExerciseFromProtocol(protocol, null));
+    }
+    /**
+     * Verifies that removing a protocol exercise does not delete the original
+     * library exercise.
+     */
+    @Test
+    void testRemoveExercisePreservesLibrary() {
+
+        ExerciseService exerciseService = new ExerciseService();
+
+        RehabilitationExercise original = exerciseService.createExercise(
+                "Knee Extension", "Knee", 30, null,
+                IntensityLevel.MEDIUM, 120
+        );
+
+        TherapyProtocol protocol = createValidProtocol();
+
+        ProtocolExercise copy = service.addExerciseToProtocol(protocol, original);
+
+        service.removeExerciseFromProtocol(protocol, copy);
+
+        assertTrue(protocol.getExercises().isEmpty());
+
+        assertEquals(1, exerciseService.getAllExercises().size());
+        assertSame(original, exerciseService.getAllExercises().get(0));
+
+        assertEquals("Knee Extension", original.getName());
+        assertEquals(30, original.getDuration());
+        assertTrue(original.isValid());
+    }
 }
