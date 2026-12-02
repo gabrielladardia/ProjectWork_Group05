@@ -15,8 +15,8 @@ import edu.unisa.medsim.ClinicalProfileType;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Tests the creation of rehabilitation exercises through ExerciseService,
- * verifying valid inputs and the rejection of invalid data.
+ * Tests the management of rehabilitation exercises through ExerciseService,
+ * including creation, validation, storage, retrieval, update and deletion.
  *
  * @author Anna
  */
@@ -24,50 +24,67 @@ public class ExerciseServiceTest {
 
     private final ExerciseService service = new ExerciseService();
 
+    /**
+     * Verifies the creation of a valid duration-based exercise.
+     */
     @Test
-    void testCreateValidExercise() {
+    void testCreateExerciseWithOnlyDuration() {
 
         RehabilitationExercise exercise = service.createExercise(
-                "Knee Extension", "Knee", 30, null, IntensityLevel.MEDIUM, 120
+                "Knee Extension", "Knee", 20, null,
+                IntensityLevel.MEDIUM, 120
         );
 
         assertNotNull(exercise);
         assertTrue(exercise.isValid());
         assertEquals("Knee Extension", exercise.getName());
+        assertEquals("Knee", exercise.getAnatomicalDistrict());
+        assertEquals(20, exercise.getDuration());
+        assertNull(exercise.getTargetRepetitions());
+        assertEquals(IntensityLevel.MEDIUM, exercise.getIntensityLevel());
+        assertEquals(120, exercise.getMaxSafeHeartRate());
     }
 
-    @Test
-    void testCreateExerciseWithOnlyDuration() {
-
-        RehabilitationExercise exercise = service.createExercise(
-                "Knee Extension", "Knee", 20, null, IntensityLevel.MEDIUM, 120
-        );
-
-        assertNotNull(exercise);
-        assertTrue(exercise.isValid());
-    }
-
+    /**
+     * Verifies the creation of a valid repetition-based exercise.
+     */
     @Test
     void testCreateExerciseWithOnlyRepetitions() {
 
         RehabilitationExercise exercise = service.createExercise(
-                "Knee Extension", "Knee", null, 15, IntensityLevel.MEDIUM, 120
+                "Shoulder Rotation", "Shoulder", null, 15,
+                IntensityLevel.LOW, 100
         );
 
         assertNotNull(exercise);
         assertTrue(exercise.isValid());
+        assertEquals("Shoulder Rotation", exercise.getName());
+        assertEquals("Shoulder", exercise.getAnatomicalDistrict());
+        assertNull(exercise.getDuration());
+        assertEquals(15, exercise.getTargetRepetitions());
+        assertEquals(IntensityLevel.LOW, exercise.getIntensityLevel());
+        assertEquals(100, exercise.getMaxSafeHeartRate());
     }
 
+    /**
+     * Verifies that an exercise with an empty name
+     * cannot be created.
+     */
     @Test
-    void testCreateExerciseWithInvalidData() {
+    void testCreateExerciseWithoutName() {
 
         assertThrows(IllegalArgumentException.class, () -> {
             service.createExercise(
-                    "", "Knee", 30, null, IntensityLevel.MEDIUM, 120
+                    "", "Knee", 30, null,
+                    IntensityLevel.MEDIUM, 120
             );
         });
     }
-
+    
+    /**
+     * Verifies that duration and target repetitions
+     * cannot be specified at the same time.
+     */
     @Test
     void testCreateExerciseWithoutDurationAndRepetitions() {
 
@@ -78,6 +95,10 @@ public class ExerciseServiceTest {
         });
     }
 
+    /**
+     * Verifies that duration and target repetitions
+     * cannot be specified at the same time.
+     */    
     @Test
     void testCreateExerciseWithBothDurationAndRepetitions() {
 
@@ -87,7 +108,11 @@ public class ExerciseServiceTest {
             );
         });
     }
-
+    
+    /**
+     * Verifies that an exercise with zero duration
+     * cannot be created.
+     */
     @Test
     void testCreateExerciseWithInvalidDuration() {
 
@@ -98,6 +123,10 @@ public class ExerciseServiceTest {
         });
     }
 
+    /**
+     * Verifies that an exercise with a maximum safe heart rate
+     * below the minimum accepted value cannot be created.
+     */    
     @Test
     void testCreateExerciseWithHeartRateBelowMinimum() {
 
@@ -107,7 +136,11 @@ public class ExerciseServiceTest {
             );
         });
     }
-
+    
+    /**
+     * Verifies that an exercise with a maximum safe heart rate
+     * above the maximum accepted value cannot be created.
+     */
     @Test
     void testCreateExerciseWithHeartRateAboveMaximum() {
 
@@ -245,6 +278,7 @@ public class ExerciseServiceTest {
             );
         });
     }
+    
     /**
      * Verifies that a valid exercise is stored in the repository.
      */
@@ -496,4 +530,86 @@ public class ExerciseServiceTest {
                 -> service.deleteExercise(exercise, protocolService)
         );
     }
+    
+    /**
+     * Verifies that an empty exercise library returns no exercises.
+     */
+    @Test
+    void testGetAllExercisesWhenEmpty() {
+
+        assertTrue(service.getAllExercises().isEmpty());
+    }
+    
+    
+    /**
+     * Verifies that all stored exercises are retrieved
+     * from the exercise library.
+     */
+    @Test
+    void testGetAllExercisesWithMultipleExercises() {
+
+        RehabilitationExercise exercise1 = service.createExercise(
+                "Knee Extension", "Knee", 30, null,
+                IntensityLevel.MEDIUM, 120
+        );
+
+        RehabilitationExercise exercise2 = service.createExercise(
+                "Shoulder Rotation", "Shoulder", null, 15,
+                IntensityLevel.LOW, 100
+        );
+
+        assertEquals(2, service.getAllExercises().size());
+
+        assertTrue(service.getAllExercises().contains(exercise1));
+        assertTrue(service.getAllExercises().contains(exercise2));
+    }
+
+
+    /**
+     * Verifies that a retrieved duration-based exercise
+     * preserves all its original parameters.
+     */
+    @Test
+    void testGetAllExercisesPreservesDurationExerciseDetails() {
+
+        service.createExercise(
+                "Knee Extension", "Knee", 30, null,
+                IntensityLevel.MEDIUM, 120
+        );
+
+        RehabilitationExercise exercise =
+                service.getAllExercises().get(0);
+
+        assertEquals("Knee Extension", exercise.getName());
+        assertEquals("Knee", exercise.getAnatomicalDistrict());
+        assertEquals(30, exercise.getDuration());
+        assertNull(exercise.getTargetRepetitions());
+        assertEquals(IntensityLevel.MEDIUM, exercise.getIntensityLevel());
+        assertEquals(120, exercise.getMaxSafeHeartRate());
+    }
+    
+
+    /**
+     * Verifies that a retrieved repetition-based exercise
+     * preserves all its original parameters.
+     */
+    @Test
+    void testGetAllExercisesPreservesRepetitionExerciseDetails() {
+
+        service.createExercise(
+                "Shoulder Rotation", "Shoulder", null, 15,
+                IntensityLevel.LOW, 100
+        );
+
+        RehabilitationExercise exercise =
+                service.getAllExercises().get(0);
+
+        assertEquals("Shoulder Rotation", exercise.getName());
+        assertEquals("Shoulder", exercise.getAnatomicalDistrict());
+        assertNull(exercise.getDuration());
+        assertEquals(15, exercise.getTargetRepetitions());
+        assertEquals(IntensityLevel.LOW, exercise.getIntensityLevel());
+        assertEquals(100, exercise.getMaxSafeHeartRate());
+    }
+    
 }
