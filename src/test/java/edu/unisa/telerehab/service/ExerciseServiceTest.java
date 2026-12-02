@@ -6,6 +6,7 @@ package edu.unisa.telerehab.service;
 
 import edu.unisa.telerehab.model.IntensityLevel;
 import edu.unisa.telerehab.model.RehabilitationExercise;
+import edu.unisa.telerehab.repository.ExerciseRepository;
 import org.junit.jupiter.api.Test;
 import edu.unisa.telerehab.model.ProtocolExercise;
 import edu.unisa.telerehab.model.TherapyProtocol;
@@ -244,7 +245,43 @@ public class ExerciseServiceTest {
             );
         });
     }
+    /**
+     * Verifies that a valid exercise is stored in the repository.
+     */
+    @Test
+    void testValidExerciseIsStored() {
 
+        ExerciseRepository repository = new ExerciseRepository();
+        ExerciseService exerciseService = new ExerciseService(repository);
+
+        RehabilitationExercise exercise = exerciseService.createExercise(
+                "Knee Extension", "Knee", 30, null,
+                IntensityLevel.MEDIUM, 120
+        );
+
+        assertEquals(1, repository.findAll().size());
+        assertSame(exercise, repository.findAll().get(0));
+    }
+
+    /**
+     * Verifies that invalid exercises are not stored.
+     */
+    @Test
+    void testInvalidExerciseIsNotStored() {
+
+        ExerciseRepository repository = new ExerciseRepository();
+        ExerciseService exerciseService = new ExerciseService(repository);
+
+        assertThrows(IllegalArgumentException.class, () -> {
+            exerciseService.createExercise(
+                    "", "Knee", 30, null,
+                    IntensityLevel.MEDIUM, 120
+            );
+        });
+
+        assertTrue(repository.findAll().isEmpty());
+    }
+    
     /**
      * Verifies that an update with an invalid maximum heart rate is rejected
      * and all original parameters remain unchanged.
@@ -413,6 +450,7 @@ public class ExerciseServiceTest {
                 -> service.deleteExercise(exercise, protocolService)
         );
     }
+    
     /**
      * Verifies that deleting a null exercise is not allowed.
      */
@@ -425,6 +463,7 @@ public class ExerciseServiceTest {
                 -> service.deleteExercise(null, protocolService)
         );
     }
+    
     /**
      * Verifies that an exercise used in a protocol remains protected from
      * deletion after an update.

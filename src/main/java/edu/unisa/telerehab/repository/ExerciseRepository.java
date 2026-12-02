@@ -34,6 +34,16 @@ public class ExerciseRepository {
 
         exercises.add(exercise);
     }
+    
+    /**
+    * Retrieves all rehabilitation exercises stored in the repository.
+    *
+    * @return a list containing all stored rehabilitation exercises
+    */
+    public List<RehabilitationExercise> findAll() {
+        return new ArrayList<>(exercises);
+    }
+    
     /**
      * Removes a rehabilitation exercise from the repository.
      *
