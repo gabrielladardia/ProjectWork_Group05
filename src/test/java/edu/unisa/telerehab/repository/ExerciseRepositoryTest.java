@@ -9,10 +9,12 @@ import edu.unisa.telerehab.model.RehabilitationExercise;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
+import java.util.List;
 
 /**
- * Tests the storage of rehabilitation exercises
- * in ExerciseRepository.
+ * Tests the storage and retrieval of rehabilitation exercises
+ * in ExerciseRepository, including invalid inputs and
+ * the independence of the returned list.
  *
  * @author Anna
  */
@@ -21,6 +23,20 @@ public class ExerciseRepositoryTest {
     private final ExerciseRepository repository =
             new ExerciseRepository();
 
+    /**
+     * Verifies that a newly created repository
+     * contains no rehabilitation exercises.
+     */
+    @Test
+    void testFindAllWhenEmpty() {
+
+        assertTrue(repository.findAll().isEmpty());
+    }  
+    
+    /**
+     * Verifies that a rehabilitation exercise is correctly
+     * stored and retrieved from the repository.
+     */    
     @Test
     void testSaveExercise() {
 
@@ -36,6 +52,10 @@ public class ExerciseRepositoryTest {
         assertSame(exercise, repository.findAll().get(0));
     }
 
+    /**
+     * Verifies that multiple rehabilitation exercises
+     * can be stored and retrieved from the repository.
+     */    
     @Test
     void testSaveMultipleExercises() {
 
@@ -59,6 +79,10 @@ public class ExerciseRepositoryTest {
         assertTrue(repository.findAll().contains(secondExercise));
     }
 
+    /**
+     * Verifies that null exercises cannot be stored
+     * and that the repository remains empty.
+     */    
     @Test
     void testSaveNullExercise() {
 
@@ -68,4 +92,32 @@ public class ExerciseRepositoryTest {
 
         assertTrue(repository.findAll().isEmpty());
     }
+    
+
+    /**
+     * Verifies that modifying the retrieved list
+     * does not affect the repository.
+     */
+    @Test
+    void testFindAllReturnsIndependentList() {
+
+        RehabilitationExercise exercise =
+                new RehabilitationExercise(
+                        "Knee Extension", "Knee", 30, null,
+                        IntensityLevel.MEDIUM, 120
+                );
+
+        repository.save(exercise);
+
+        // Retrieve and clear the returned list
+        List<RehabilitationExercise> retrievedExercises =
+                repository.findAll();
+
+        retrievedExercises.clear();
+
+        // Verify that the repository remains unchanged
+        assertEquals(1, repository.findAll().size());
+        assertSame(exercise, repository.findAll().get(0));
+    }
+    
 }
