@@ -6,14 +6,18 @@ package edu.unisa.telerehab.service;
 
 import edu.unisa.telerehab.model.IntensityLevel;
 import edu.unisa.telerehab.model.RehabilitationExercise;
+import edu.unisa.telerehab.repository.ExerciseRepository;
 import org.junit.jupiter.api.Test;
 import edu.unisa.telerehab.model.ProtocolExercise;
+import edu.unisa.telerehab.model.TherapyProtocol;
+import edu.unisa.medsim.ClinicalProfileType;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Tests the creation of rehabilitation exercises through ExerciseService,
  * verifying valid inputs and the rejection of invalid data.
+ *
  * @author Anna
  */
 public class ExerciseServiceTest {
@@ -24,7 +28,7 @@ public class ExerciseServiceTest {
     void testCreateValidExercise() {
 
         RehabilitationExercise exercise = service.createExercise(
-            "Knee Extension", "Knee", 30, null, IntensityLevel.MEDIUM, 120
+                "Knee Extension", "Knee", 30, null, IntensityLevel.MEDIUM, 120
         );
 
         assertNotNull(exercise);
@@ -36,7 +40,7 @@ public class ExerciseServiceTest {
     void testCreateExerciseWithOnlyDuration() {
 
         RehabilitationExercise exercise = service.createExercise(
-            "Knee Extension", "Knee", 20, null, IntensityLevel.MEDIUM, 120
+                "Knee Extension", "Knee", 20, null, IntensityLevel.MEDIUM, 120
         );
 
         assertNotNull(exercise);
@@ -47,7 +51,7 @@ public class ExerciseServiceTest {
     void testCreateExerciseWithOnlyRepetitions() {
 
         RehabilitationExercise exercise = service.createExercise(
-            "Knee Extension", "Knee", null, 15, IntensityLevel.MEDIUM, 120
+                "Knee Extension", "Knee", null, 15, IntensityLevel.MEDIUM, 120
         );
 
         assertNotNull(exercise);
@@ -59,7 +63,7 @@ public class ExerciseServiceTest {
 
         assertThrows(IllegalArgumentException.class, () -> {
             service.createExercise(
-                "", "Knee", 30, null, IntensityLevel.MEDIUM, 120
+                    "", "Knee", 30, null, IntensityLevel.MEDIUM, 120
             );
         });
     }
@@ -69,7 +73,7 @@ public class ExerciseServiceTest {
 
         assertThrows(IllegalArgumentException.class, () -> {
             service.createExercise(
-                "Knee Extension", "Knee", null, null, IntensityLevel.MEDIUM, 120
+                    "Knee Extension", "Knee", null, null, IntensityLevel.MEDIUM, 120
             );
         });
     }
@@ -79,7 +83,7 @@ public class ExerciseServiceTest {
 
         assertThrows(IllegalArgumentException.class, () -> {
             service.createExercise(
-                "Knee Extension", "Knee", 30, 15, IntensityLevel.MEDIUM, 120
+                    "Knee Extension", "Knee", 30, 15, IntensityLevel.MEDIUM, 120
             );
         });
     }
@@ -89,30 +93,31 @@ public class ExerciseServiceTest {
 
         assertThrows(IllegalArgumentException.class, () -> {
             service.createExercise(
-                "Knee Extension", "Knee", 0, null, IntensityLevel.MEDIUM, 120
+                    "Knee Extension", "Knee", 0, null, IntensityLevel.MEDIUM, 120
             );
         });
     }
-    
+
     @Test
     void testCreateExerciseWithHeartRateBelowMinimum() {
 
         assertThrows(IllegalArgumentException.class, () -> {
             service.createExercise(
-                "Knee Extension", "Knee", 30, null, IntensityLevel.MEDIUM, 10
+                    "Knee Extension", "Knee", 30, null, IntensityLevel.MEDIUM, 10
             );
         });
     }
-    
+
     @Test
     void testCreateExerciseWithHeartRateAboveMaximum() {
 
         assertThrows(IllegalArgumentException.class, () -> {
             service.createExercise(
-                "Knee Extension", "Knee", 30, null, IntensityLevel.MEDIUM, 221
+                    "Knee Extension", "Knee", 30, null, IntensityLevel.MEDIUM, 221
             );
         });
     }
+
     @Test
     void testUpdateExerciseWithValidData() {
         // Arrange: create an exercise with valid initial data.
@@ -195,6 +200,7 @@ public class ExerciseServiceTest {
         // Verify that the exercise satisfies the validation rules.
         assertTrue(exercise.isValid());
     }
+
     /**
      * Verifies that a repetition-based exercise can be converted into a
      * duration-based exercise.
@@ -220,6 +226,7 @@ public class ExerciseServiceTest {
         assertNull(exercise.getTargetRepetitions());
         assertTrue(exercise.isValid());
     }
+
     /**
      * Verifies that updating a null exercise is not allowed.
      */
@@ -238,10 +245,46 @@ public class ExerciseServiceTest {
             );
         });
     }
+    /**
+     * Verifies that a valid exercise is stored in the repository.
+     */
+    @Test
+    void testValidExerciseIsStored() {
+
+        ExerciseRepository repository = new ExerciseRepository();
+        ExerciseService exerciseService = new ExerciseService(repository);
+
+        RehabilitationExercise exercise = exerciseService.createExercise(
+                "Knee Extension", "Knee", 30, null,
+                IntensityLevel.MEDIUM, 120
+        );
+
+        assertEquals(1, repository.findAll().size());
+        assertSame(exercise, repository.findAll().get(0));
+    }
+
+    /**
+     * Verifies that invalid exercises are not stored.
+     */
+    @Test
+    void testInvalidExerciseIsNotStored() {
+
+        ExerciseRepository repository = new ExerciseRepository();
+        ExerciseService exerciseService = new ExerciseService(repository);
+
+        assertThrows(IllegalArgumentException.class, () -> {
+            exerciseService.createExercise(
+                    "", "Knee", 30, null,
+                    IntensityLevel.MEDIUM, 120
+            );
+        });
+
+        assertTrue(repository.findAll().isEmpty());
+    }
     
     /**
-     * Verifies that an update with an invalid maximum heart rate
-     * is rejected and all original parameters remain unchanged.
+     * Verifies that an update with an invalid maximum heart rate is rejected
+     * and all original parameters remain unchanged.
      */
     @Test
     void testUpdateExerciseWithInvalidHeartRate() {
@@ -268,9 +311,10 @@ public class ExerciseServiceTest {
         assertEquals(IntensityLevel.MEDIUM, exercise.getIntensityLevel());
         assertEquals(120, exercise.getMaxSafeHeartRate());
     }
+
     /**
-     * Verifies that an exercise cannot be updated
-     * with both duration and target repetitions.
+     * Verifies that an exercise cannot be updated with both duration and target
+     * repetitions.
      */
     @Test
     void testUpdateExerciseWithBothModes() {
@@ -294,10 +338,10 @@ public class ExerciseServiceTest {
         assertNull(exercise.getTargetRepetitions());
         assertTrue(exercise.isValid());
     }
+
     /**
-     * Verifies that updating a library exercise does not affect
-     * existing protocol exercise copies.
-     * New copies must use the updated parameters.
+     * Verifies that updating a library exercise does not affect existing
+     * protocol exercise copies. New copies must use the updated parameters.
      */
     @Test
     void testUpdateExercisePreservesProtocolCopy() {
@@ -333,6 +377,199 @@ public class ExerciseServiceTest {
         assertEquals(15, newCopy.getTargetRepetitions());
         assertEquals(IntensityLevel.HIGH, newCopy.getIntensityLevel());
         assertEquals(140, newCopy.getMaxSafeHeartRate());
-}
+    }
+
+    /**
+     * Verifies that an unused rehabilitation exercise can be deleted from the
+     * library.
+     */
+    /*@Test
+    void testDeleteUnusedExercise() {
+
+        ProtocolService protocolService = new ProtocolService();
+
+        RehabilitationExercise exercise = service.createExercise(
+                "Knee Extension", "Knee", 30, null,
+                IntensityLevel.MEDIUM, 120
+        );
+
+        assertDoesNotThrow(()
+                -> service.deleteExercise(exercise, protocolService)
+        );
+
+        // Verify that the exercise is no longer available.
+        assertThrows(IllegalArgumentException.class, ()
+                -> service.deleteExercise(exercise, protocolService)
+        );
+    }*/
+
+    /**
+     * Verifies that an unused exercise can be deleted and is no longer
+     * available in the library.
+     */
+    @Test
+    void testDeleteUnusedExercise() {
+        ProtocolService protocolService = new ProtocolService();
+        RehabilitationExercise exercise = service.createExercise(
+                "Knee Extension", "Knee", 30, null,
+                IntensityLevel.MEDIUM, 120
+        );
+        // Verify that the exercise is initially stored.
+        assertTrue(service.getAllExercises().contains(exercise));
+
+        assertDoesNotThrow(()
+                -> service.deleteExercise(exercise, protocolService)
+        );
+
+        // Verify that the exercise was removed from the library.
+        assertFalse(service.getAllExercises().contains(exercise));
+        assertTrue(service.getAllExercises().isEmpty());
+
+        // Verify that the same exercise cannot be deleted again.
+        assertThrows(IllegalArgumentException.class, ()
+                -> service.deleteExercise(exercise, protocolService)
+        );
+    }
+    /**
+     * Verifies that an exercise used in a therapy protocol cannot be deleted.
+     */
+    @Test
+    void testDeleteExerciseUsedInProtocol() {
+
+        ProtocolService protocolService = new ProtocolService();
+
+        RehabilitationExercise exercise = service.createExercise(
+                "Knee Extension", "Knee", 30, null,
+                IntensityLevel.MEDIUM, 120
+        );
+
+        TherapyProtocol protocol = protocolService.createProtocol(
+                "Rehabilitation Protocol",
+                ClinicalProfileType.CARDIAC_REHAB
+        );
+
+        protocolService.addExerciseToProtocol(protocol, exercise);
+
+        assertThrows(IllegalStateException.class, ()
+                -> service.deleteExercise(exercise, protocolService)
+        );
+
+        // Verify that the protocol remains unchanged.
+        assertEquals(1, protocol.getExercises().size());
+        assertSame(exercise,protocol.getExercises().get(0).getOriginalExercise());
+        // Verify that the exercise remains in the library.
+        assertTrue(service.getAllExercises().contains(exercise));
+        assertEquals(1, service.getAllExercises().size());
+    }
+
+    /**
+     * Verifies that an exercise not stored in the library cannot be deleted.
+     */
+    @Test
+    void testDeleteNonExistingExercise() {
+
+        ProtocolService protocolService = new ProtocolService();
+
+        RehabilitationExercise exercise = new RehabilitationExercise(
+                "Knee Extension", "Knee", 30, null,
+                IntensityLevel.MEDIUM, 120
+        );
+
+        assertThrows(IllegalArgumentException.class, ()
+                -> service.deleteExercise(exercise, protocolService)
+        );
+    }
     
+    /**
+     * Verifies that deleting a null exercise is not allowed.
+     */
+    @Test
+    void testDeleteNullExercise() {
+
+        ProtocolService protocolService = new ProtocolService();
+
+        assertThrows(IllegalArgumentException.class, ()
+                -> service.deleteExercise(null, protocolService)
+        );
+    }
+    
+    /**
+     * Verifies that an exercise used in a protocol remains protected from
+     * deletion after an update.
+     */
+    @Test
+    void testDeleteModifiedExerciseUsedInProtocol() {
+
+        ProtocolService protocolService = new ProtocolService();
+
+        RehabilitationExercise exercise = service.createExercise(
+                "Knee Extension", "Knee", 30, null,
+                IntensityLevel.MEDIUM, 120
+        );
+
+        TherapyProtocol protocol = protocolService.createProtocol(
+                "Rehabilitation Protocol",
+                ClinicalProfileType.CARDIAC_REHAB
+        );
+
+        protocolService.addExerciseToProtocol(protocol, exercise);
+
+        // Update the original library exercise.
+        service.updateExercise(
+                exercise, "Knee Flexion", "Leg", 45, null,
+                IntensityLevel.HIGH, 140
+        );
+
+        // Deletion must still be prevented.
+        assertThrows(IllegalStateException.class, ()
+                -> service.deleteExercise(exercise, protocolService)
+        );
+    }
+    /**
+     * Verifies that deleting an exercise does not affect the other exercises
+     * stored in the library.
+     */
+    @Test
+    void testDeleteExercisePreservesOtherExercises() {
+        ProtocolService protocolService = new ProtocolService();
+        RehabilitationExercise exercise1 = service.createExercise(
+                "Knee Extension", "Knee", 30, null,
+                IntensityLevel.MEDIUM, 120
+        );
+        RehabilitationExercise exercise2 = service.createExercise(
+                "Arm Flexion", "Arm", null, 15,
+                IntensityLevel.LOW, 110
+        );
+        RehabilitationExercise exercise3 = service.createExercise(
+                "Leg Stretch", "Leg", 45, null,
+                IntensityLevel.MEDIUM, 130
+        );
+        // Delete only the first exercise.
+        service.deleteExercise(exercise1, protocolService);
+
+        // Verify the remaining exercises.
+        assertEquals(2, service.getAllExercises().size());
+        assertFalse(service.getAllExercises().contains(exercise1));
+        assertSame(exercise2, service.getAllExercises().get(0));
+        assertSame(exercise3, service.getAllExercises().get(1));
+
+        // Verify that the remaining exercises are unchanged.
+        assertEquals("Arm Flexion", exercise2.getName());
+        assertEquals(15, exercise2.getTargetRepetitions());
+        assertEquals("Leg Stretch", exercise3.getName());
+        assertEquals(45, exercise3.getDuration());
+    }
+    /**
+     * Verifies that deletion is rejected when the protocol service is not
+     * available.
+     */
+    @Test
+    void testDeleteExerciseWithNullProtocolService() {
+        RehabilitationExercise exercise = service.createExercise(
+                "Knee Extension", "Knee", 30, null,
+                IntensityLevel.MEDIUM, 120
+        );
+        assertThrows(IllegalArgumentException.class, () -> service.deleteExercise(exercise, null));
+        assertTrue(service.getAllExercises().contains(exercise));
+    }
 }
