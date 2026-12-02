@@ -79,8 +79,12 @@
 
                     <ListView fx:id="protocolExercisesListView"
                               VBox.vgrow="ALWAYS"/>
+                    <!-- Allows the clinician to remove the selected
+                    exercise from the protocol. -->
+                    <Button text="Remove exercise"
+                             onAction="#onRemoveExercise"/>
                 </VBox>
-
+                
             </HBox>
 
         </VBox>

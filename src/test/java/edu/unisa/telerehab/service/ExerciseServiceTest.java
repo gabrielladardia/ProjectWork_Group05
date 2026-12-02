@@ -414,29 +414,32 @@ public class ExerciseServiceTest {
     }
 
     /**
-     * Verifies that an unused rehabilitation exercise can be deleted from the
-     * library.
+     * Verifies that an unused exercise can be deleted and is no longer
+     * available in the library.
      */
     @Test
     void testDeleteUnusedExercise() {
-
         ProtocolService protocolService = new ProtocolService();
-
         RehabilitationExercise exercise = service.createExercise(
                 "Knee Extension", "Knee", 30, null,
                 IntensityLevel.MEDIUM, 120
         );
+        // Verify that the exercise is initially stored.
+        assertTrue(service.getAllExercises().contains(exercise));
 
         assertDoesNotThrow(()
                 -> service.deleteExercise(exercise, protocolService)
         );
 
-        // Verify that the exercise is no longer available.
+        // Verify that the exercise was removed from the library.
+        assertFalse(service.getAllExercises().contains(exercise));
+        assertTrue(service.getAllExercises().isEmpty());
+
+        // Verify that the same exercise cannot be deleted again.
         assertThrows(IllegalArgumentException.class, ()
                 -> service.deleteExercise(exercise, protocolService)
         );
     }
-
     /**
      * Verifies that an exercise used in a therapy protocol cannot be deleted.
      */
@@ -463,8 +466,10 @@ public class ExerciseServiceTest {
 
         // Verify that the protocol remains unchanged.
         assertEquals(1, protocol.getExercises().size());
-        assertSame(exercise,
-                protocol.getExercises().get(0).getOriginalExercise());
+        assertSame(exercise,protocol.getExercises().get(0).getOriginalExercise());
+        // Verify that the exercise remains in the library.
+        assertTrue(service.getAllExercises().contains(exercise));
+        assertEquals(1, service.getAllExercises().size());
     }
 
     /**
@@ -612,4 +617,51 @@ public class ExerciseServiceTest {
         assertEquals(100, exercise.getMaxSafeHeartRate());
     }
     
+    /**
+     * Verifies that deleting an exercise does not affect the other exercises
+     * stored in the library.
+     */
+    @Test
+    void testDeleteExercisePreservesOtherExercises() {
+        ProtocolService protocolService = new ProtocolService();
+        RehabilitationExercise exercise1 = service.createExercise(
+                "Knee Extension", "Knee", 30, null,
+                IntensityLevel.MEDIUM, 120
+        );
+        RehabilitationExercise exercise2 = service.createExercise(
+                "Arm Flexion", "Arm", null, 15,
+                IntensityLevel.LOW, 110
+        );
+        RehabilitationExercise exercise3 = service.createExercise(
+                "Leg Stretch", "Leg", 45, null,
+                IntensityLevel.MEDIUM, 130
+        );
+        // Delete only the first exercise.
+        service.deleteExercise(exercise1, protocolService);
+
+        // Verify the remaining exercises.
+        assertEquals(2, service.getAllExercises().size());
+        assertFalse(service.getAllExercises().contains(exercise1));
+        assertSame(exercise2, service.getAllExercises().get(0));
+        assertSame(exercise3, service.getAllExercises().get(1));
+
+        // Verify that the remaining exercises are unchanged.
+        assertEquals("Arm Flexion", exercise2.getName());
+        assertEquals(15, exercise2.getTargetRepetitions());
+        assertEquals("Leg Stretch", exercise3.getName());
+        assertEquals(45, exercise3.getDuration());
+    }
+    /**
+     * Verifies that deletion is rejected when the protocol service is not
+     * available.
+     */
+    @Test
+    void testDeleteExerciseWithNullProtocolService() {
+        RehabilitationExercise exercise = service.createExercise(
+                "Knee Extension", "Knee", 30, null,
+                IntensityLevel.MEDIUM, 120
+        );
+        assertThrows(IllegalArgumentException.class, () -> service.deleteExercise(exercise, null));
+        assertTrue(service.getAllExercises().contains(exercise));
+    }
 }
