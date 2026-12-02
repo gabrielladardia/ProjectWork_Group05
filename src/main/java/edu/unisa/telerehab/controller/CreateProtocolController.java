@@ -152,4 +152,41 @@ public class CreateProtocolController {
         alert.setContentText(message);
         alert.showAndWait();
     }
+    /**
+    * Handles the removal of the selected exercise
+    * and refreshes the displayed protocol sequence.
+    */
+   @FXML
+   private void onRemoveExercise() {
+       // Retrieve the selected protocol.
+       TherapyProtocol protocol = protocolListView
+               .getSelectionModel().getSelectedItem();
+
+       // Retrieve the selected protocol exercise.
+       ProtocolExercise exercise = protocolExercisesListView
+               .getSelectionModel().getSelectedItem();
+       try {
+           // Remove the exercise through the service.
+           protocolService.removeExerciseFromProtocol(protocol, exercise);
+           // Refresh the displayed protocol details.
+           showProtocolDetails(protocol);
+
+       } catch (IllegalArgumentException e) {
+
+           showRemovalError(e.getMessage());
+       }
+   }
+   /**
+    * Displays an error message when exercise removal fails.
+    *
+    * @param message the error message to display
+    */
+   private void showRemovalError(String message) {
+
+       Alert alert = new Alert(Alert.AlertType.ERROR);
+       alert.setTitle("Removal failed");
+       alert.setHeaderText("Unable to remove exercise");
+       alert.setContentText(message);
+       alert.showAndWait();
+}
 }
