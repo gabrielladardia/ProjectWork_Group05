@@ -90,6 +90,9 @@
                     exercise from the protocol. -->
                     <Button text="Remove exercise"
                              onAction="#onRemoveExercise"/>
+                    
+                    <Button text="Add exercise"
+                             onAction="#onAddExercise"/>
                 </VBox>
                 
             </HBox>

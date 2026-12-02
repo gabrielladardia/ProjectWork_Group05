@@ -6,6 +6,7 @@ import edu.unisa.telerehab.model.ProtocolExercise;
 import edu.unisa.telerehab.service.ProtocolService;
 import edu.unisa.telerehab.view.ExerciseListCells;
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ListView;
@@ -14,6 +15,11 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Label;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
+import edu.unisa.telerehab.service.ExerciseService;
+import javafx.scene.Scene;
+import javafx.stage.Stage;
+import javafx.stage.Modality;
+import java.io.IOException;
 
 /**
  * Manages the creation, visualization and deletion
@@ -34,7 +40,8 @@ public class CreateProtocolController {
     @FXML private ListView<ProtocolExercise> protocolExercisesListView;
 
     private ProtocolService protocolService = new ProtocolService();
-
+    private ExerciseService exerciseService;
+    
     /**
      * Initializes the protocol view and its components.
      */
@@ -107,10 +114,19 @@ public class CreateProtocolController {
 
         refreshProtocolList();
     }
+    
+    //Set the shared exercise service
+    public void setExerciseService(ExerciseService exerciseService) {
+        if (exerciseService == null) {
+            throw new IllegalArgumentException("Exercise service is required.");
+        }
 
+        this.exerciseService = exerciseService;
+    }
     /**
      * Handles the creation of a new therapy protocol.
      */
+    
     @FXML
     private void onCreateProtocol() {
 
@@ -203,6 +219,7 @@ public class CreateProtocolController {
            showRemovalError(e.getMessage());
        }
    }
+   
    /**
     * Displays an error message when exercise removal fails.
     *
@@ -216,4 +233,46 @@ public class CreateProtocolController {
        alert.setContentText(message);
        alert.showAndWait();
 }
+   
+    /**
+     * Opens the exercise selection view for the selected protocol.
+     */
+    @FXML
+    private void onAddExercise() {
+
+        TherapyProtocol protocol = protocolListView.getSelectionModel()
+                .getSelectedItem();
+
+        if (protocol == null) {
+            return;
+        }
+
+        try {
+            //Load the exercise selection view
+            FXMLLoader loader = new FXMLLoader(
+                    getClass().getResource(
+                            "/edu/unisa/telerehab/view/AddExerciseView.fxml"));
+
+            Stage stage = new Stage();
+            stage.setScene(new Scene(loader.load()));
+
+            //Pass the selected protocol and available exercises
+            AddExerciseController controller = loader.getController();
+            controller.setData(protocol, exerciseService.getAllExercises());
+
+            //Display the exercise selection window
+            stage.setTitle("Add Exercise to Protocol");
+            stage.initModality(Modality.WINDOW_MODAL);
+            stage.initOwner(protocolListView.getScene().getWindow());
+            stage.showAndWait();
+
+            //Refresh the selected protocol details
+            showProtocolDetails(protocol);
+
+        } catch (IOException e) {
+            Alert alert = new Alert(Alert.AlertType.ERROR);
+            alert.setContentText("Unable to open the exercise selection view.");
+            alert.showAndWait();
+        }
+    }
 }

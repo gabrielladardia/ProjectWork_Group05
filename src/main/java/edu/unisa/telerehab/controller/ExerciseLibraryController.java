@@ -11,6 +11,13 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import edu.unisa.telerehab.service.ProtocolService;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Scene;
+import javafx.scene.control.Alert;
+import javafx.stage.Stage;
+import javafx.stage.Modality;
+import java.io.IOException;
 
 /**
  * Controller responsible for displaying the rehabilitation
@@ -42,7 +49,8 @@ public class ExerciseLibraryController {
     private Label maxSafeHeartRateLabel;
 
     private ExerciseService exerciseService;
-
+    private ProtocolService protocolService;
+    
     /**
      * Initializes the exercise library view.
      */
@@ -91,7 +99,16 @@ public class ExerciseLibraryController {
         this.exerciseService = exerciseService;
         refreshExerciseList();
     }
+    
+    //Set the shared protocol service
+    public void setProtocolService(ProtocolService protocolService) {
+        if (protocolService == null) {
+            throw new IllegalArgumentException("Protocol service is required.");
+        }
 
+        this.protocolService = protocolService;
+    }
+    
     /**
      * Retrieves and displays all available exercises.
      */
@@ -138,6 +155,67 @@ public class ExerciseLibraryController {
         intensityLevelLabel.setText(exercise.getIntensityLevel().toString());
         maxSafeHeartRateLabel.setText(exercise.getMaxSafeHeartRate().toString());
     }
+    
+    /**
+     * Opens the editing view for the selected exercise.
+     */
+    
+    @FXML
+    private void onEditExercise() {
 
+        RehabilitationExercise exercise = exerciseListView
+                .getSelectionModel().getSelectedItem();
+
+        if (exercise == null) {
+            return;
+        }
+
+        try {
+            //Load the exercise editing view
+            FXMLLoader loader = new FXMLLoader(
+                    getClass().getResource("/edu/unisa/telerehab/view/EditExerciseView.fxml"));
+
+            Stage stage = new Stage();
+            stage.setScene(new Scene(loader.load()));
+
+            //Pass the selected exercise and shared service
+            EditExerciseController controller = loader.getController();
+            controller.setExercise(exercise);
+            controller.setExerciseService(exerciseService);
+
+            //Display the editing window
+            stage.setTitle("Edit Exercise");
+            stage.initModality(Modality.WINDOW_MODAL);
+            stage.initOwner(exerciseListView.getScene().getWindow());
+            stage.showAndWait();
+
+            //Refresh the exercise library
+            refreshExerciseList();
+
+        } catch (IOException e) {
+            Alert alert = new Alert(Alert.AlertType.ERROR);
+            alert.setContentText("Unable to open the exercise editing view.");
+            alert.showAndWait();
+        }
+    }
+    
+    /**
+     * Handles the deletion of the selected exercise.
+     */
+    @FXML
+    private void onDeleteExercise() {
+
+        RehabilitationExercise exercise = exerciseListView
+                .getSelectionModel().getSelectedItem();
+
+        //Use the existing exercise deletion controller
+        DeleteExerciseController controller =
+                new DeleteExerciseController(exerciseService, protocolService);
+
+        //Refresh the library after successful deletion
+        if (controller.handleDeleteExercise(exercise)) {
+            refreshExerciseList();
+        }
+    }    
 }
 
