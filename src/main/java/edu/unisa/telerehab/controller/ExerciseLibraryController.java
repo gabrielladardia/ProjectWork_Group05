@@ -11,6 +11,14 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import edu.unisa.telerehab.service.ProtocolService;
+import java.io.IOException;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.Alert;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
 
 /**
  * Controller responsible for displaying the rehabilitation
@@ -42,6 +50,8 @@ public class ExerciseLibraryController {
     private Label maxSafeHeartRateLabel;
 
     private ExerciseService exerciseService;
+    
+    private ProtocolService protocolService;
 
     /**
      * Initializes the exercise library view.
@@ -91,6 +101,23 @@ public class ExerciseLibraryController {
         this.exerciseService = exerciseService;
         refreshExerciseList();
     }
+    /**
+    * Overloaded version of setData that initializes both shared service
+    *
+    * @param exerciseService the shared exercise service
+    * @param protocolService the shared protocol service
+    */
+   public void setData(ExerciseService exerciseService, ProtocolService protocolService) {
+
+       if (protocolService == null) {
+           throw new IllegalArgumentException(
+                   "Protocol service is required."
+           );
+       }
+
+       setData(exerciseService);
+       this.protocolService = protocolService;
+   }
 
     /**
      * Retrieves and displays all available exercises.
@@ -138,6 +165,87 @@ public class ExerciseLibraryController {
         intensityLevelLabel.setText(exercise.getIntensityLevel().toString());
         maxSafeHeartRateLabel.setText(exercise.getMaxSafeHeartRate().toString());
     }
+    /**
+     * Opens the editing view for the selected exercise and refreshes the
+     * library when the window closes.
+     */
+    @FXML
+    private void onEditExercise() {
 
+        RehabilitationExercise exercise = exerciseListView
+                .getSelectionModel().getSelectedItem();
+
+        if (exercise == null) {
+            showActionError("Please select an exercise.");
+            return;
+        }
+
+        try {
+            FXMLLoader loader = new FXMLLoader(
+                    getClass().getResource(
+                            "/edu/unisa/telerehab/view/EditExerciseView.fxml")
+            );
+
+            Parent root = loader.load();
+
+            EditExerciseController controller = loader.getController();
+
+            controller.setExerciseService(exerciseService);
+            controller.setExercise(exercise);
+
+            Stage stage = new Stage();
+            stage.setTitle("Edit Rehabilitation Exercise");
+            stage.initOwner(exerciseListView.getScene().getWindow());
+            stage.initModality(Modality.WINDOW_MODAL);
+            stage.setScene(new Scene(root));
+
+            stage.showAndWait();
+
+            refreshExerciseList();
+            exerciseListView.getSelectionModel().select(exercise);
+            exerciseListView.refresh();
+            showExerciseDetails(exercise);
+
+        } catch (IOException e) {
+            showActionError("Unable to open the exercise editing view.");
+        }
+    }
+
+    /**
+     * Handles the deletion of the selected exercise and refreshes the library
+     * after successful deletion.
+     */
+    @FXML
+    private void onDeleteExercise() {
+
+        if (exerciseService == null || protocolService == null) {
+            showActionError("Shared services are not initialized.");
+            return;
+        }
+
+        RehabilitationExercise exercise = exerciseListView.getSelectionModel().getSelectedItem();
+
+        DeleteExerciseController controller = new DeleteExerciseController(exerciseService, protocolService);
+
+        if (controller.handleDeleteExercise(exercise)) {
+
+            exerciseListView.getSelectionModel().clearSelection();
+            refreshExerciseList();
+            showExerciseDetails(exerciseListView.getSelectionModel().getSelectedItem());
+        }
+    }
+
+    /**
+     * Displays an error message for an exercise library action.
+     *
+     * @param message the error message to display
+     */
+    private void showActionError(String message) {
+
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle("Exercise Library");
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
+    }
 }
-
