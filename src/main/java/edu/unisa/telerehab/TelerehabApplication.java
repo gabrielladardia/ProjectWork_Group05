@@ -50,8 +50,7 @@ public class TelerehabApplication extends Application {
 
         //Set the shared exercise service
         ExerciseLibraryController libraryController = libraryLoader.getController();
-        libraryController.setData(exerciseService);
-        libraryController.setProtocolService(protocolService);
+        libraryController.setData(exerciseService, protocolService);
         
         //Load the exercise creation view
         FXMLLoader exerciseLoader = new FXMLLoader(

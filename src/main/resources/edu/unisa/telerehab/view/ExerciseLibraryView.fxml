@@ -35,12 +35,14 @@
 
                 <ListView fx:id="exerciseListView"
                           VBox.vgrow="ALWAYS"/>
-                <Button text="Edit exercise"
-                        onAction="#onEditExercise"/>
+                <!-- Actions for editing and deleting the selected exercise. -->
+                <HBox spacing="10.0">
+                    <Button text="Edit exercise"
+                            onAction="#onEditExercise"/>
 
-                <Button text="Delete exercise"
-                        onAction="#onDeleteExercise"/>
-                
+                    <Button text="Delete exercise"
+                            onAction="#onDeleteExercise"/>
+                </HBox>
             </VBox>
 
             <!-- Selected exercise details -->
