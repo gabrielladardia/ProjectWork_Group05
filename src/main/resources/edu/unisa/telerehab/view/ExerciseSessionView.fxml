@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.ProgressBar?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Allows clinicians to select an exercise and a patient profile, start the exercise
+    and follow its progress until completion.
+    Task: T1.12.5.
+    Controller: ExerciseSessionController. -->
+
+<BorderPane prefWidth="900.0" prefHeight="550.0"
+            xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="edu.unisa.telerehab.controller.ExerciseSessionController">
+
+    <!-- Set the internal margins of the view -->
+    <padding>
+        <Insets top="16.0" right="16.0" bottom="16.0" left="16.0"/>
+    </padding>
+
+    <!-- Header -->
+    <top>
+        <VBox spacing="4.0">
+            <Label text="Exercise session"
+                   style="-fx-font-size: 18px; -fx-font-weight: bold;"/>
+            <BorderPane.margin>
+                <Insets bottom="12.0"/>
+            </BorderPane.margin>
+        </VBox>
+    </top>
+
+    <center>
+        <HBox spacing="20.0">
+
+            <!-- Exercises available for execution -->
+            <VBox spacing="6.0" HBox.hgrow="ALWAYS">
+                <Label text="Select an exercise"
+                       style="-fx-font-weight: bold;"/>
+                <ListView fx:id="exerciseListView"
+                          VBox.vgrow="ALWAYS"/>
+            </VBox>
+
+            <!-- Session configuration and progress -->
+            <VBox spacing="12.0" prefWidth="320.0">
+
+                <Label text="Patient profile"
+                       style="-fx-font-weight: bold;"/>
+                <ComboBox fx:id="patientProfileComboBox"
+                          promptText="Select patient profile"
+                          maxWidth="Infinity"/>
+
+                <Button fx:id="startButton"
+                        text="Start exercise"
+                        onAction="#onStartExercise"/>
+
+                <Label text="Session"
+                       style="-fx-font-weight: bold;"/>
+                <Label fx:id="sessionExerciseLabel" text="Exercise: -"/>
+                <Label fx:id="sessionStateLabel" text="State: -"/>
+                <Label fx:id="progressLabel" text="Progress: -"/>
+                <ProgressBar fx:id="progressBar"
+                             progress="0.0"
+                             maxWidth="Infinity"/>
+            </VBox>
+        </HBox>
+    </center>
+</BorderPane>
