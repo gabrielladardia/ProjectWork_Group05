@@ -17,7 +17,7 @@ import javafx.scene.control.Alert;
 import javafx.stage.Stage;
 
 /**
- ** Controller responsible for the rehabilitation exercise editing view. Loads
+ ** Controller responsible for the rehabilitation exercise editing view.. Loads
  * the current parameters of the selected exercise and manages the clinician's
  * interactions with the view.
  *
@@ -99,7 +99,7 @@ public class EditExerciseController {
         // the corresponding field and clears the unused one.
         if (exercise.getDuration() != null) {
 
-            durationRadioButton.setSelected(true); //seleziona il RadioButton corrispondente
+            durationRadioButton.setSelected(true); // Select the duration radio button.
             durationField.setText(exercise.getDuration().toString());
             repetitionsField.clear();
 
@@ -118,6 +118,8 @@ public class EditExerciseController {
     /**
      * Sets the shared service used to manage rehabilitation exercises.
      *
+     * @param exerciseService the shared exercise service
+     *
      */
     public void setExerciseService(ExerciseService exerciseService) {
         this.exerciseService = exerciseService;
@@ -129,10 +131,9 @@ public class EditExerciseController {
      */
     @FXML
     private void onSaveChanges() {
-        
+
         // Ensures that the service and the selected exercise
         // are available before saving.
-        
         if (exerciseService == null || selectedExercise == null) {
             showError("Exercise editing is not correctly initialized.");
             return;
@@ -171,9 +172,9 @@ public class EditExerciseController {
                     intensityLevel,
                     maxSafeHeartRate
             );
-            
+
             closeWindow(); // Closes the window only after a successful update.
-            
+
         } catch (NumberFormatException e) {
             showError("Please enter valid integer values.");
 
@@ -182,27 +183,30 @@ public class EditExerciseController {
         }
 
     }
-    
+
     /**
-    * Displays an error dialog to inform the clinician
-    * when the entered parameters are invalid.
-    * @param message the error message to display
-    */
+     * Displays an error dialog to inform the clinician when the entered
+     * parameters are invalid.
+     *
+     * @param message the error message to display
+     */
     private void showError(String message) {
         Alert alert = new Alert(Alert.AlertType.ERROR);
         alert.setTitle("Error");
         alert.setHeaderText("Unable to update exercise");
         alert.setContentText(message);
         alert.showAndWait();
-       }
+    }
+
     /**
-    * Closes the exercise editing window by retrieving
-    * the stage associated with the save button.
-    */
+     * Closes the exercise editing window by retrieving the stage associated
+     * with the save button.
+     */
     private void closeWindow() {
         Stage stage = (Stage) saveButton.getScene().getWindow();
         stage.close();
-    }   
+    }
+
     // Handles cancellation without modifying the original exercise.
     @FXML
     private void onCancel() {
