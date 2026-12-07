@@ -82,7 +82,8 @@ public class ExerciseSession {
     /**
      * Advances the execution of the exercise by the given amount of time.
      * Updates the elapsed time and, for repetition-based exercises,
-     * the simulated number of completed repetitions.
+     * the simulated number of completed repetitions. When the configured
+     * duration or target repetitions are reached, the session is completed.
      *
      * @param deltaSeconds the time step in seconds (must be greater than zero)
      * @throws IllegalArgumentException if deltaSeconds is not positive
@@ -102,6 +103,34 @@ public class ExerciseSession {
         if (!isDurationBased()) {
             completedRepetitions = elapsedSeconds / SECONDS_PER_REPETITION;
         }
+
+        //Complete the session when the target is reached
+        if (getProgress() >= getTarget()) {
+            complete();
+        }
+    }
+
+    /**
+     * Marks the session as completed. The progress is limited to the target,
+     * so that a time step larger than the remaining time does not exceed it.
+     */
+    private void complete() {
+        if (isDurationBased()) {
+            elapsedSeconds = getTarget();
+        } else {
+            completedRepetitions = getTarget();
+            elapsedSeconds = getTarget() * SECONDS_PER_REPETITION;
+        }
+        state = SessionState.COMPLETED;
+    }
+
+    /**
+     * Checks whether the session has been completed.
+     *
+     * @return true if the configured duration or target repetitions have been reached
+     */
+    public boolean isCompleted() {
+        return state == SessionState.COMPLETED;
     }
 
     /**
