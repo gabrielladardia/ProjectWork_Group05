@@ -40,6 +40,20 @@ public class ExerciseSessionService {
     }
 
     /**
+     * Advances the current session by the given amount of time.
+     * Called periodically while the exercise is running.
+     *
+     * @param deltaSeconds the time step in seconds (must be greater than zero)
+     * @throws IllegalStateException if no session is running
+     */
+    public void advanceSession(int deltaSeconds) {
+        if (currentSession == null) {
+            throw new IllegalStateException("No exercise session has been started.");
+        }
+        currentSession.advance(deltaSeconds);
+    }
+
+    /**
      * Returns the last started session.
      *
      * @return the current session, or null if no session has been started

@@ -12,6 +12,9 @@ import edu.unisa.medsim.ClinicalProfileType;
  */
 public class ExerciseSession {
 
+    /** Simulated time (in seconds) needed by the patient to complete one repetition. */
+    public static final int SECONDS_PER_REPETITION = 3;
+
     private final RehabilitationExercise exercise;
     private final ClinicalProfileType patientProfile;
 
@@ -74,6 +77,41 @@ public class ExerciseSession {
             throw new IllegalStateException("The session has already been started.");
         }
         state = SessionState.RUNNING;
+    }
+
+    /**
+     * Advances the execution of the exercise by the given amount of time.
+     * Updates the elapsed time and, for repetition-based exercises,
+     * the simulated number of completed repetitions.
+     *
+     * @param deltaSeconds the time step in seconds (must be greater than zero)
+     * @throws IllegalArgumentException if deltaSeconds is not positive
+     * @throws IllegalStateException    if the session is not running
+     */
+    public void advance(int deltaSeconds) {
+        if (deltaSeconds <= 0) {
+            throw new IllegalArgumentException("Time step must be greater than zero.");
+        }
+        if (state != SessionState.RUNNING) {
+            throw new IllegalStateException("The session is not running.");
+        }
+
+        elapsedSeconds += deltaSeconds;
+
+        //Simulate the repetitions from the elapsed time
+        if (!isDurationBased()) {
+            completedRepetitions = elapsedSeconds / SECONDS_PER_REPETITION;
+        }
+    }
+
+    /**
+     * Returns the current progress, measured in the same unit as {@link #getTarget()}.
+     *
+     * @return the elapsed seconds for duration-based exercises,
+     *         or the completed repetitions for repetition-based exercises
+     */
+    public int getProgress() {
+        return isDurationBased() ? elapsedSeconds : completedRepetitions;
     }
 
     /**
