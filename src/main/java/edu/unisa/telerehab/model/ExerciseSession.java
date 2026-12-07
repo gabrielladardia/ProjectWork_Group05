@@ -65,6 +65,27 @@ public class ExerciseSession {
     }
 
     /**
+     * Starts the execution of the exercise.
+     *
+     * @throws IllegalStateException if the session is not in the IDLE state
+     */
+    public void start() {
+        if (state != SessionState.IDLE) {
+            throw new IllegalStateException("The session has already been started.");
+        }
+        state = SessionState.RUNNING;
+    }
+
+    /**
+     * Checks whether the session is currently active (running or paused).
+     *
+     * @return true if the session is running or paused
+     */
+    public boolean isActive() {
+        return state == SessionState.RUNNING || state == SessionState.PAUSED;
+    }
+
+    /**
      * Checks whether the exercise is configured by duration
      * rather than by target repetitions.
      *
