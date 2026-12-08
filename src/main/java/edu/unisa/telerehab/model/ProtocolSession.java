@@ -56,6 +56,24 @@ public class ProtocolSession {
         
     }
     
+    public void completeCurrentExercise() {
+
+        //Allow exercise completion only while running
+        if (state != SessionState.RUNNING) {
+            throw new IllegalStateException("The session is not running.");
+        }
+
+        //Move to the next exercise
+        currentExerciseIndex++;
+
+        //Complete the protocol if no exercises remain
+        if (currentExerciseIndex >= exercises.size()) {
+            this.state = SessionState.COMPLETED;
+        }
+        
+    }    
+
+    
     public List<ProtocolExercise> getExercises() {
         
         //Return a copy to protect the internal list
