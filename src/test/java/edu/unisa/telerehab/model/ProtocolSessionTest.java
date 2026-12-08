@@ -25,6 +25,17 @@ public class ProtocolSessionTest {
         return protocol;
     }
     
+    //Helper method to create a protocol with multiple exercises
+    private TherapyProtocol createMultiExerciseProtocol() {
+        TherapyProtocol protocol = createValidProtocol();
+
+        RehabilitationExercise exercise = new RehabilitationExercise("Squat", "Leg", 40, null,IntensityLevel.MEDIUM, 130);
+
+        protocol.addExercise(new ProtocolExercise(exercise));
+
+        return protocol;
+    }
+    
     //Checks the initial state of the session
     @Test
         void testInitialSessionState() {
@@ -114,6 +125,73 @@ public class ProtocolSessionTest {
 
         assertThrows(IllegalStateException.class,() -> session.start());
     }
+    
+    //Checks the transition to the next exercise
+    @Test
+    void testAutomaticExerciseTransition() {
+        ProtocolSession session = new ProtocolSession(createMultiExerciseProtocol());
+
+        session.start();
+        session.completeCurrentExercise();
+
+        assertEquals(1, session.getCurrentExerciseIndex());
+        assertEquals(SessionState.RUNNING, session.getState());
+        assertSame(session.getExercises().get(1), session.getCurrentExercise());
+    }    
+    
+    //Checks that the protocol ends after the last exercise
+    @Test
+    void testProtocolCompletion() {
+        ProtocolSession session = new ProtocolSession(createMultiExerciseProtocol());
+
+        session.start();
+        session.completeCurrentExercise();
+        session.completeCurrentExercise();
+
+        assertEquals(SessionState.COMPLETED, session.getState());
+        assertEquals(2, session.getCurrentExerciseIndex());
+        assertNull(session.getCurrentExercise());
+    }
+    
+    //Checks that an exercise cannot be completed before starting
+    @Test
+    void testCompletionBeforeStart() {
+        ProtocolSession session = new ProtocolSession(
+                createValidProtocol()
+        );
+
+        assertThrows(IllegalStateException.class, () -> session.completeCurrentExercise());
+
+        assertEquals(SessionState.IDLE, session.getState());
+        assertEquals(-1, session.getCurrentExerciseIndex());
+    }  
+    
+    //Checks the completion of a single-exercise protocol
+    @Test
+    void testSingleExerciseProtocolCompletion() {
+        ProtocolSession session = new ProtocolSession(createValidProtocol());
+
+        session.start();
+        session.completeCurrentExercise();
+
+        assertEquals(SessionState.COMPLETED, session.getState());
+        assertEquals(1, session.getCurrentExerciseIndex());
+        assertNull(session.getCurrentExercise());
+    }
+    
+    //Checks that a completed protocol cannot advance further
+    @Test
+    void testAdvanceAfterCompletion() {
+        ProtocolSession session = new ProtocolSession(createValidProtocol());
+
+        session.start();
+        session.completeCurrentExercise();
+
+        assertThrows(IllegalStateException.class,() -> session.completeCurrentExercise());
+
+        assertEquals(SessionState.COMPLETED, session.getState());
+        assertEquals(1, session.getCurrentExerciseIndex());
+    }    
     
 }
 
