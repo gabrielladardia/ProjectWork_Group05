@@ -246,6 +246,20 @@ public class ProtocolSessionTest {
         assertEquals("Walking", session.getExercises().get(2).getName());
         assertEquals(2, protocol.getExercises().size());
     }
+
+    //Checks insertion at a specific upcoming position
+    @Test
+    void testAddUpcomingExerciseAtPosition() {
+        ProtocolSession session = new ProtocolSession(createMultiExerciseProtocol());
+        session.start();
+
+        session.addUpcomingExercise(createExerciseToAdd(), 1);
+
+        assertEquals(3, session.getTotalExerciseCount());
+        assertEquals("Knee Extension", session.getCurrentExercise().getName());
+        assertEquals("Walking", session.getExercises().get(1).getName());
+        assertEquals("Squat", session.getExercises().get(2).getName());
+    }    
     
     //Checks that invalid insertion positions are rejected
     @Test
@@ -267,46 +281,6 @@ public class ProtocolSessionTest {
         assertEquals(1, session.getCompletedExerciseCount());
     }
     
-    //Checks that completed and current exercise positions are protected
-    @Test
-    void testAddUpcomingExerciseAtProtectedPosition() {
-        ProtocolSession session = new ProtocolSession(createMultiExerciseProtocol());
-        session.start();
-        session.completeCurrentExercise();
-
-        RehabilitationExercise exercise = createExerciseToAdd();
-
-        assertThrows(IllegalArgumentException.class, () -> session.addUpcomingExercise(exercise, 0));
-        assertThrows(IllegalArgumentException.class, () -> session.addUpcomingExercise(exercise, 1));
-
-        assertEquals(2, session.getTotalExerciseCount());
-        assertEquals(1, session.getCurrentExerciseIndex());
-        assertEquals(1, session.getCompletedExerciseCount());
-    }    
-    
-    //Checks that invalid insertion positions are rejected
-    @Test
-    void testAddUpcomingExerciseOutOfBounds() {
-        ProtocolSession session = new ProtocolSession(createMultiExerciseProtocol());
-        session.start();
-
-        assertThrows(IllegalArgumentException.class, () -> session.addUpcomingExercise(createExerciseToAdd(), 3));
-        assertEquals(2, session.getTotalExerciseCount());
-        
-    }
-    
-    //Checks that insertion does not modify the original protocol
-    @Test
-    void testOriginalProtocolIndependence() {
-        TherapyProtocol protocol = createMultiExerciseProtocol();
-        ProtocolSession session = new ProtocolSession(protocol);
-
-        session.start();
-        session.addUpcomingExercise(createExerciseToAdd());
-
-        assertEquals(2, protocol.getExercises().size());
-        assertEquals(3, session.getTotalExerciseCount());
-    }    
     
     //Checks that insertion preserves progress and execution order
     @Test
