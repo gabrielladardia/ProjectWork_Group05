@@ -18,6 +18,7 @@ public class ProtocolSession {
     private ClinicalProfileType targetPatientProfile;
     private int currentExerciseIndex;
     private SessionState state;
+    private int completedExercises;
     
     public ProtocolSession(TherapyProtocol protocol) {
 
@@ -40,6 +41,7 @@ public class ProtocolSession {
         //No exercise is selected until the session starts
         this.currentExerciseIndex = -1;
         this.state = SessionState.IDLE;
+        this.completedExercises = 0;
         
     }
     
@@ -62,7 +64,10 @@ public class ProtocolSession {
         if (state != SessionState.RUNNING) {
             throw new IllegalStateException("The session is not running.");
         }
-
+        
+        //Update the number of completed exercises
+        completedExercises++;
+        
         //Move to the next exercise
         currentExerciseIndex++;
 
@@ -75,22 +80,16 @@ public class ProtocolSession {
 
     
     public List<ProtocolExercise> getExercises() {
-        
         //Return a copy to protect the internal list
         return new ArrayList<>(exercises);
-        
     }
 
     public ClinicalProfileType getTargetPatientProfile() {
-        
         return targetPatientProfile;
-        
     }
 
     public int getCurrentExerciseIndex() {
-        
         return currentExerciseIndex;
-        
     }
 
     public ProtocolExercise getCurrentExercise() {
@@ -99,16 +98,37 @@ public class ProtocolSession {
         if (currentExerciseIndex < 0 ||
             currentExerciseIndex >= exercises.size()) {
             return null;
-            
         }
 
         return exercises.get(currentExerciseIndex);
     }
     
     public SessionState getState() {
-        
         return state;
-        
     }
+    
+    public int getCompletedExerciseCount() {
+        return completedExercises;
+    }
+    
+    public int getSkippedExerciseCount() {
+        return Math.max(0, currentExerciseIndex) - completedExercises;
+    }
+    
+    public int getTotalExerciseCount() {
+        return exercises.size();
+    }  
+    
+    public int getRemainingExerciseCount() {
+        return exercises.size() - Math.max(0, currentExerciseIndex);
+    }   
+    
+    public List<ProtocolExercise> getUpcomingExercises() {
+
+        int startIndex = Math.min(currentExerciseIndex + 1, exercises.size());
+
+        //Return a copy of the upcoming exercises
+        return new ArrayList<>(exercises.subList(startIndex, exercises.size()));
+    }  
     
 }

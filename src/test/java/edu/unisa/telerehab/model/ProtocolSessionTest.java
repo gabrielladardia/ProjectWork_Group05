@@ -193,5 +193,70 @@ public class ProtocolSessionTest {
         assertEquals(1, session.getCurrentExerciseIndex());
     }    
     
+    //Checks protocol progress before starting
+    @Test
+    void testInitialProtocolProgress() {
+        ProtocolSession session = new ProtocolSession(createMultiExerciseProtocol());
+
+        assertEquals(2, session.getTotalExerciseCount());
+        assertEquals(0, session.getCompletedExerciseCount());
+        assertEquals(0, session.getSkippedExerciseCount());
+        assertEquals(2, session.getRemainingExerciseCount());
+        assertEquals(2, session.getUpcomingExercises().size());
+    }
+    
+    //Checks protocol progress after starting
+    @Test
+    void testProgressAfterStart() {
+        ProtocolSession session = new ProtocolSession(createMultiExerciseProtocol());
+
+        session.start();
+
+        assertEquals(0, session.getCompletedExerciseCount());
+        assertEquals(0, session.getSkippedExerciseCount());
+        assertEquals(2, session.getRemainingExerciseCount());
+        assertEquals(1, session.getUpcomingExercises().size());
+    }
+    
+    //Checks progress after completing an exercise
+    @Test
+    void testProgressAfterExerciseCompletion() {
+        ProtocolSession session = new ProtocolSession(createMultiExerciseProtocol());
+
+        session.start();
+        session.completeCurrentExercise();
+
+        assertEquals(1, session.getCompletedExerciseCount());
+        assertEquals(0, session.getSkippedExerciseCount());
+        assertEquals(1, session.getRemainingExerciseCount());
+        assertTrue(session.getUpcomingExercises().isEmpty());
+    }    
+    
+    //Checks progress after protocol completion
+    @Test
+    void testProgressAfterProtocolCompletion() {
+        ProtocolSession session = new ProtocolSession(createMultiExerciseProtocol());
+
+        session.start();
+        session.completeCurrentExercise();
+        session.completeCurrentExercise();
+
+        assertEquals(2, session.getCompletedExerciseCount());
+        assertEquals(0, session.getSkippedExerciseCount());
+        assertEquals(0, session.getRemainingExerciseCount());
+        assertTrue(session.getUpcomingExercises().isEmpty());
+    }
+    
+    //Checks that the upcoming exercise list is protected
+    @Test
+    void testUpcomingExercisesEncapsulation() {
+        ProtocolSession session = new ProtocolSession(createMultiExerciseProtocol());
+
+        session.start();
+        session.getUpcomingExercises().clear();
+
+        assertEquals(1, session.getUpcomingExercises().size());
+        assertEquals(2, session.getTotalExerciseCount());
+    }    
 }
 
