@@ -17,15 +17,23 @@ public class ProtocolSession {
     private List<ProtocolExercise> exercises;
     private ClinicalProfileType targetPatientProfile;
     private int currentExerciseIndex;
-
+    private SessionState state;
+    
     public ProtocolSession(TherapyProtocol protocol) {
+        
+        //Create a sequence independent of the original protocol
         this.exercises = protocol.getExercises();
         this.targetPatientProfile = protocol.getTargetPatientProfile();
+        
+        //No exercise is selected until the session starts
         this.currentExerciseIndex = -1;
+        this.state = SessionState.IDLE;
+        
     }
     
     public List<ProtocolExercise> getExercises() {
-    return new ArrayList<>(exercises);
+        //Return a copy to protect the internal list
+        return new ArrayList<>(exercises);
 }
 
     public ClinicalProfileType getTargetPatientProfile() {
@@ -37,6 +45,7 @@ public class ProtocolSession {
     }
 
     public ProtocolExercise getCurrentExercise() {
+        //Return null if the index is outside the valid range
         if (currentExerciseIndex < 0 ||
             currentExerciseIndex >= exercises.size()) {
             return null;
@@ -44,4 +53,9 @@ public class ProtocolSession {
 
         return exercises.get(currentExerciseIndex);
     }
+    
+    public SessionState getState() {
+        return state;
+    }
+    
 }
