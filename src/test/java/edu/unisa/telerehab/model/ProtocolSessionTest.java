@@ -144,6 +144,224 @@ public class ProtocolSessionTest {
         assertThrows(IllegalStateException.class,() -> session.start());
     }
     
+    //Checks that pausing preserves the current exercise and protocol progress
+    @Test
+    void testPauseSession() {
+        ProtocolSession session = new ProtocolSession(createMultiExerciseProtocol());
+
+        session.start();
+        session.completeCurrentExercise();
+
+        ProtocolExercise current = session.getCurrentExercise();
+
+        session.pause();
+
+        assertEquals(SessionState.PAUSED, session.getState());
+        assertSame(current, session.getCurrentExercise());
+        assertEquals(1, session.getCurrentExerciseIndex());
+        assertEquals(1, session.getCompletedExerciseCount());
+        assertEquals(0, session.getSkippedExerciseCount());
+        assertEquals(1, session.getRemainingExerciseCount());
+    }
+    
+    //Checks that a session cannot be paused before starting
+    @Test
+    void testPauseBeforeStart() {
+        ProtocolSession session = new ProtocolSession(createValidProtocol());
+
+        assertThrows(IllegalStateException.class, () -> session.pause());
+
+        assertEquals(SessionState.IDLE, session.getState());
+    }    
+
+    //Checks that an already paused session cannot be paused again
+    @Test
+    void testPauseAlreadyPausedSession() {
+        ProtocolSession session = new ProtocolSession(createValidProtocol());
+
+        session.start();
+        session.pause();
+
+        assertThrows(IllegalStateException.class, () -> session.pause());
+
+        assertEquals(SessionState.PAUSED, session.getState());
+    }
+    
+    //Checks that a completed session cannot be paused
+    @Test
+    void testPauseAfterCompletion() {
+        ProtocolSession session = new ProtocolSession(createValidProtocol());
+
+        session.start();
+        session.completeCurrentExercise();
+
+        assertThrows(IllegalStateException.class, () -> session.pause());
+
+        assertEquals(SessionState.COMPLETED, session.getState());
+    }
+    
+    //Checks that a paused protocol cannot advance
+    @Test
+    void testAdvanceWhilePaused() {
+        ProtocolSession session = new ProtocolSession(createMultiExerciseProtocol());
+
+        session.start();
+        session.pause();
+
+        assertThrows(IllegalStateException.class, () -> session.completeCurrentExercise());
+
+        assertEquals(SessionState.PAUSED, session.getState());
+        assertEquals(0, session.getCurrentExerciseIndex());
+        assertEquals(0, session.getCompletedExerciseCount());
+    }    
+
+    //Checks that resuming preserves the current exercise and protocol progress
+    @Test
+    void testResumeSession() {
+        ProtocolSession session = new ProtocolSession(createMultiExerciseProtocol());
+
+        session.start();
+        session.completeCurrentExercise();
+        session.pause();
+
+        ProtocolExercise current = session.getCurrentExercise();
+
+        session.resume();
+
+        assertEquals(SessionState.RUNNING, session.getState());
+        assertSame(current, session.getCurrentExercise());
+        assertEquals(1, session.getCurrentExerciseIndex());
+        assertEquals(1, session.getCompletedExerciseCount());
+        assertEquals(0, session.getSkippedExerciseCount());
+        assertEquals(1, session.getRemainingExerciseCount());
+    }
+
+    //Checks that a session cannot be resumed before starting
+    @Test
+    void testResumeBeforeStart() {
+        ProtocolSession session = new ProtocolSession(createValidProtocol());
+
+        assertThrows(IllegalStateException.class, () -> session.resume());
+
+        assertEquals(SessionState.IDLE, session.getState());
+    }
+
+    //Checks that a running session cannot be resumed
+    @Test
+    void testResumeWhileRunning() {
+        ProtocolSession session = new ProtocolSession(createValidProtocol());
+
+        session.start();
+
+        assertThrows(IllegalStateException.class, () -> session.resume());
+
+        assertEquals(SessionState.RUNNING, session.getState());
+    }
+
+    //Checks that a completed session cannot be resumed
+    @Test
+    void testResumeAfterCompletion() {
+        ProtocolSession session = new ProtocolSession(createValidProtocol());
+
+        session.start();
+        session.completeCurrentExercise();
+
+        assertThrows(IllegalStateException.class, () -> session.resume());
+
+        assertEquals(SessionState.COMPLETED, session.getState());
+    }
+
+    //Checks that protocol execution can advance after resuming
+    @Test
+    void testAdvanceAfterResume() {
+        ProtocolSession session = new ProtocolSession(createMultiExerciseProtocol());
+
+        session.start();
+        session.pause();
+        session.resume();
+        session.completeCurrentExercise();
+
+        assertEquals(SessionState.RUNNING, session.getState());
+        assertEquals(1, session.getCurrentExerciseIndex());
+        assertEquals(1, session.getCompletedExerciseCount());
+    }
+
+    //Checks that stopping a running protocol preserves its progress
+    @Test
+    void testStopWhileRunning() {
+        ProtocolSession session = new ProtocolSession(createMultiExerciseProtocol());
+
+        session.start();
+        session.completeCurrentExercise();
+
+        ProtocolExercise current = session.getCurrentExercise();
+
+        session.stop();
+
+        assertEquals(SessionState.STOPPED, session.getState());
+        assertSame(current, session.getCurrentExercise());
+        assertEquals(1, session.getCurrentExerciseIndex());
+        assertEquals(1, session.getCompletedExerciseCount());
+        assertEquals(0, session.getSkippedExerciseCount());
+        assertEquals(1, session.getRemainingExerciseCount());
+    }
+
+    //Checks that a paused protocol can be stopped
+    @Test
+    void testStopWhilePaused() {
+        ProtocolSession session = new ProtocolSession(createMultiExerciseProtocol());
+
+        session.start();
+        session.pause();
+        session.stop();
+
+        assertEquals(SessionState.STOPPED, session.getState());
+        assertEquals(0, session.getCurrentExerciseIndex());
+        assertEquals(0, session.getCompletedExerciseCount());
+    }
+
+    //Checks that a session cannot be stopped before starting
+    @Test
+    void testStopBeforeStart() {
+        ProtocolSession session = new ProtocolSession(createValidProtocol());
+
+        assertThrows(IllegalStateException.class, () -> session.stop());
+
+        assertEquals(SessionState.IDLE, session.getState());
+    }
+
+    //Checks that a completed session cannot be stopped
+    @Test
+    void testStopAfterCompletion() {
+        ProtocolSession session = new ProtocolSession(createValidProtocol());
+
+        session.start();
+        session.completeCurrentExercise();
+
+        assertThrows(IllegalStateException.class, () -> session.stop());
+
+        assertEquals(SessionState.COMPLETED, session.getState());
+    }
+
+    //Checks that a stopped protocol cannot continue its execution
+    @Test
+    void testStoppedSessionCannotContinue() {
+        ProtocolSession session = new ProtocolSession(createMultiExerciseProtocol());
+
+        session.start();
+        session.stop();
+
+        assertThrows(IllegalStateException.class, () -> session.start());
+        assertThrows(IllegalStateException.class, () -> session.pause());
+        assertThrows(IllegalStateException.class, () -> session.resume());
+        assertThrows(IllegalStateException.class, () -> session.stop());
+        assertThrows(IllegalStateException.class, () -> session.completeCurrentExercise());
+
+        assertEquals(SessionState.STOPPED, session.getState());
+        assertEquals(0, session.getCurrentExerciseIndex());
+        assertEquals(0, session.getCompletedExerciseCount());
+    }
+
     //Checks exercise transition and progress update
     @Test
     void testAutomaticExerciseTransition() {
