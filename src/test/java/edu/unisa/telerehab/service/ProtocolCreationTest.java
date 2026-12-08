@@ -45,6 +45,16 @@ class ProtocolCreationTest {
     }
 
     @Test
+    void testCreateProtocolWithHypertensiveProfile() {
+        TherapyProtocol protocol = service.createProtocol("Hypertension Rehabilitation", ClinicalProfileType.HYPERTENSIVE);
+
+        assertNotNull(protocol);
+        assertEquals("Hypertension Rehabilitation", protocol.getName());
+        assertEquals(ClinicalProfileType.HYPERTENSIVE, protocol.getTargetPatientProfile());
+        assertTrue(protocol.getExercises().isEmpty());
+    }
+
+    @Test
     void testCreateProtocolWithNullName() {
         assertThrows(IllegalArgumentException.class,
                 () -> service.createProtocol(null, ClinicalProfileType.ATHLETIC));
