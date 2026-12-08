@@ -36,19 +36,31 @@ public class ProtocolSessionTest {
         return protocol;
     }
     
-    //Checks the initial state of the session
-    @Test
-        void testInitialSessionState() {
-            TherapyProtocol protocol = createValidProtocol();
-            ProtocolSession session = new ProtocolSession(protocol);
-
-            assertEquals(SessionState.IDLE, session.getState());
-            assertEquals(-1, session.getCurrentExerciseIndex());
-            assertNull(session.getCurrentExercise());
-            assertEquals(ClinicalProfileType.CARDIAC_REHAB,session.getTargetPatientProfile());
-            assertEquals(1, session.getExercises().size());
+    //Helper method to create an exercise for insertion tests
+    private RehabilitationExercise createExerciseToAdd() {
+        return new RehabilitationExercise("Walking", "Leg", 60, null,IntensityLevel.LOW, 110);
     }
-     
+    
+    //Checks the initial state and progress of the session
+    @Test
+    void testInitialSessionState() {
+        ProtocolSession session = new ProtocolSession(
+                createMultiExerciseProtocol()
+        );
+
+        assertEquals(SessionState.IDLE, session.getState());
+        assertEquals(-1, session.getCurrentExerciseIndex());
+        assertNull(session.getCurrentExercise());
+        assertEquals(ClinicalProfileType.CARDIAC_REHAB,session.getTargetPatientProfile());
+
+        assertEquals(2, session.getExercises().size());
+        assertEquals(2, session.getTotalExerciseCount());
+        assertEquals(0, session.getCompletedExerciseCount());
+        assertEquals(0, session.getSkippedExerciseCount());
+        assertEquals(2, session.getRemainingExerciseCount());
+        assertEquals(2, session.getUpcomingExercises().size());
+    }
+    
     //Checks that the session sequence is independent: changes to the original protocol do not affect the session
     @Test
     void testIndependentExerciseSequence() {
@@ -103,18 +115,24 @@ public class ProtocolSessionTest {
 
         assertThrows(IllegalArgumentException.class,() -> new ProtocolSession(protocol));
     }
-
-    //Checks that starting selects the first exercise
+    
+    //Checks session state and progress after starting
     @Test
     void testStartSession() {
-        ProtocolSession session = new ProtocolSession(createValidProtocol());
+        ProtocolSession session = new ProtocolSession(createMultiExerciseProtocol());
 
         session.start();
 
         assertEquals(SessionState.RUNNING, session.getState());
         assertEquals(0, session.getCurrentExerciseIndex());
         assertSame(session.getExercises().get(0),session.getCurrentExercise());
+
+        assertEquals(0, session.getCompletedExerciseCount());
+        assertEquals(0, session.getSkippedExerciseCount());
+        assertEquals(2, session.getRemainingExerciseCount());
+        assertEquals(1, session.getUpcomingExercises().size());
     }
+    
 
     //Checks that an already running session cannot be started again
     @Test
@@ -126,7 +144,7 @@ public class ProtocolSessionTest {
         assertThrows(IllegalStateException.class,() -> session.start());
     }
     
-    //Checks the transition to the next exercise
+    //Checks exercise transition and progress update
     @Test
     void testAutomaticExerciseTransition() {
         ProtocolSession session = new ProtocolSession(createMultiExerciseProtocol());
@@ -136,10 +154,15 @@ public class ProtocolSessionTest {
 
         assertEquals(1, session.getCurrentExerciseIndex());
         assertEquals(SessionState.RUNNING, session.getState());
-        assertSame(session.getExercises().get(1), session.getCurrentExercise());
-    }    
+        assertSame(session.getExercises().get(1),session.getCurrentExercise());
+
+        assertEquals(1, session.getCompletedExerciseCount());
+        assertEquals(0, session.getSkippedExerciseCount());
+        assertEquals(1, session.getRemainingExerciseCount());
+        assertTrue(session.getUpcomingExercises().isEmpty());
+    }
     
-    //Checks that the protocol ends after the last exercise
+    //Checks protocol completion and final progress
     @Test
     void testProtocolCompletion() {
         ProtocolSession session = new ProtocolSession(createMultiExerciseProtocol());
@@ -151,7 +174,12 @@ public class ProtocolSessionTest {
         assertEquals(SessionState.COMPLETED, session.getState());
         assertEquals(2, session.getCurrentExerciseIndex());
         assertNull(session.getCurrentExercise());
-    }
+
+        assertEquals(2, session.getCompletedExerciseCount());
+        assertEquals(0, session.getSkippedExerciseCount());
+        assertEquals(0, session.getRemainingExerciseCount());
+        assertTrue(session.getUpcomingExercises().isEmpty());
+    }  
     
     //Checks that an exercise cannot be completed before starting
     @Test
@@ -192,61 +220,7 @@ public class ProtocolSessionTest {
         assertEquals(SessionState.COMPLETED, session.getState());
         assertEquals(1, session.getCurrentExerciseIndex());
     }    
-    
-    //Checks protocol progress before starting
-    @Test
-    void testInitialProtocolProgress() {
-        ProtocolSession session = new ProtocolSession(createMultiExerciseProtocol());
-
-        assertEquals(2, session.getTotalExerciseCount());
-        assertEquals(0, session.getCompletedExerciseCount());
-        assertEquals(0, session.getSkippedExerciseCount());
-        assertEquals(2, session.getRemainingExerciseCount());
-        assertEquals(2, session.getUpcomingExercises().size());
-    }
-    
-    //Checks protocol progress after starting
-    @Test
-    void testProgressAfterStart() {
-        ProtocolSession session = new ProtocolSession(createMultiExerciseProtocol());
-
-        session.start();
-
-        assertEquals(0, session.getCompletedExerciseCount());
-        assertEquals(0, session.getSkippedExerciseCount());
-        assertEquals(2, session.getRemainingExerciseCount());
-        assertEquals(1, session.getUpcomingExercises().size());
-    }
-    
-    //Checks progress after completing an exercise
-    @Test
-    void testProgressAfterExerciseCompletion() {
-        ProtocolSession session = new ProtocolSession(createMultiExerciseProtocol());
-
-        session.start();
-        session.completeCurrentExercise();
-
-        assertEquals(1, session.getCompletedExerciseCount());
-        assertEquals(0, session.getSkippedExerciseCount());
-        assertEquals(1, session.getRemainingExerciseCount());
-        assertTrue(session.getUpcomingExercises().isEmpty());
-    }    
-    
-    //Checks progress after protocol completion
-    @Test
-    void testProgressAfterProtocolCompletion() {
-        ProtocolSession session = new ProtocolSession(createMultiExerciseProtocol());
-
-        session.start();
-        session.completeCurrentExercise();
-        session.completeCurrentExercise();
-
-        assertEquals(2, session.getCompletedExerciseCount());
-        assertEquals(0, session.getSkippedExerciseCount());
-        assertEquals(0, session.getRemainingExerciseCount());
-        assertTrue(session.getUpcomingExercises().isEmpty());
-    }
-    
+     
     //Checks that the upcoming exercise list is protected
     @Test
     void testUpcomingExercisesEncapsulation() {
@@ -257,6 +231,117 @@ public class ProtocolSessionTest {
 
         assertEquals(1, session.getUpcomingExercises().size());
         assertEquals(2, session.getTotalExerciseCount());
+    }    
+    
+    //Checks default insertion and original protocol independence
+    @Test
+    void testAddUpcomingExerciseAtEnd() {
+        TherapyProtocol protocol = createMultiExerciseProtocol();
+        ProtocolSession session = new ProtocolSession(protocol);
+
+        session.start();
+        session.addUpcomingExercise(createExerciseToAdd());
+
+        assertEquals(3, session.getTotalExerciseCount());
+        assertEquals("Walking", session.getExercises().get(2).getName());
+        assertEquals(2, protocol.getExercises().size());
+    }
+
+    //Checks insertion at a specific upcoming position
+    @Test
+    void testAddUpcomingExerciseAtPosition() {
+        ProtocolSession session = new ProtocolSession(createMultiExerciseProtocol());
+        session.start();
+
+        session.addUpcomingExercise(createExerciseToAdd(), 1);
+
+        assertEquals(3, session.getTotalExerciseCount());
+        assertEquals("Knee Extension", session.getCurrentExercise().getName());
+        assertEquals("Walking", session.getExercises().get(1).getName());
+        assertEquals("Squat", session.getExercises().get(2).getName());
+    }    
+    
+    //Checks that invalid insertion positions are rejected
+    @Test
+    void testInvalidInsertionPositions() {
+        ProtocolSession session = new ProtocolSession(createMultiExerciseProtocol());
+        session.start();
+        session.completeCurrentExercise();
+
+        RehabilitationExercise exercise = createExerciseToAdd();
+
+        assertThrows(IllegalArgumentException.class, () -> session.addUpcomingExercise(exercise, 0));
+
+        assertThrows(IllegalArgumentException.class, () -> session.addUpcomingExercise(exercise, 1));
+
+        assertThrows(IllegalArgumentException.class, () -> session.addUpcomingExercise(exercise, 3));
+
+        assertEquals(2, session.getTotalExerciseCount());
+        assertEquals(1, session.getCurrentExerciseIndex());
+        assertEquals(1, session.getCompletedExerciseCount());
+    }
+    
+    
+    //Checks that insertion preserves progress and execution order
+    @Test
+    void testProgressPreservationAfterInsertion() {
+        ProtocolSession session = new ProtocolSession(createMultiExerciseProtocol());
+        session.start();
+        session.completeCurrentExercise();
+
+        ProtocolExercise current = session.getCurrentExercise();
+
+        session.addUpcomingExercise(createExerciseToAdd());
+
+        assertSame(current, session.getCurrentExercise());
+        assertEquals(1, session.getCurrentExerciseIndex());
+        assertEquals(1, session.getCompletedExerciseCount());
+        assertEquals(SessionState.RUNNING, session.getState());
+
+        session.completeCurrentExercise();
+
+        assertEquals("Walking", session.getCurrentExercise().getName());
+    }  
+    
+    //Checks that a null exercise cannot be added
+    @Test
+    void testAddInvalidExercise() {
+        ProtocolSession session = new ProtocolSession(createMultiExerciseProtocol());
+        session.start();
+
+        assertThrows(IllegalArgumentException.class,() -> session.addUpcomingExercise(null));
+        assertEquals(2, session.getTotalExerciseCount());
+        
+    }   
+    
+    //Checks that each insertion creates an independent instance
+    @Test
+    void testIndependentAddedExerciseInstances() {
+        ProtocolSession session = new ProtocolSession(createMultiExerciseProtocol());
+        session.start();
+
+        RehabilitationExercise exercise = createExerciseToAdd();
+
+        session.addUpcomingExercise(exercise);
+        session.addUpcomingExercise(exercise);
+
+        assertNotSame(session.getExercises().get(2),session.getExercises().get(3));
+        
+    }
+    
+    //Checks that insertion is allowed only while running
+    @Test
+    void testAddExerciseWhenNotRunning() {
+        ProtocolSession session = new ProtocolSession(createValidProtocol());
+
+        assertThrows(IllegalStateException.class, () -> session.addUpcomingExercise(createExerciseToAdd()));
+
+        session.start();
+        session.completeCurrentExercise();
+
+        assertThrows(IllegalStateException.class, () -> session.addUpcomingExercise(createExerciseToAdd()));
+        assertEquals(1, session.getTotalExerciseCount());
+        
     }    
 }
 
