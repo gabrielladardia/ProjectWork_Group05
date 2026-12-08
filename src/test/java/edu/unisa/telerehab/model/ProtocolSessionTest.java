@@ -51,15 +51,69 @@ public class ProtocolSessionTest {
         assertEquals(1, session.getExercises().size());
     }
     
-        // Checks that the internal list is protected: changes to the returned list do not affect the session
-        @Test
-        void testExercisesListEncapsulation() {
-            ProtocolSession session = new ProtocolSession(createValidProtocol());
-             
-            // Modify the returned list
-            session.getExercises().clear();
+    //Checks that the internal list is protected: changes to the returned list do not affect the session
+    @Test
+    void testExercisesListEncapsulation() {
+        ProtocolSession session = new ProtocolSession(createValidProtocol());
 
-            assertEquals(1, session.getExercises().size());
-        }
+        //Modify the returned list
+        session.getExercises().clear();
+
+        assertEquals(1, session.getExercises().size());
+    }
+    
+    //Checks that a null protocol is rejected
+    @Test
+    void testNullProtocol() {
+        assertThrows(IllegalArgumentException.class, () -> new ProtocolSession(null));
+    }
+
+    //Checks that an invalid protocol is rejected
+    @Test
+    void testInvalidProtocol() {
+        TherapyProtocol protocol = new TherapyProtocol("", ClinicalProfileType.CARDIAC_REHAB);
+
+        assertThrows(IllegalArgumentException.class,() -> new ProtocolSession(protocol));
+    }
+
+    //Checks that an empty protocol cannot be executed
+    @Test
+    void testEmptyProtocol() {
+        TherapyProtocol protocol = new TherapyProtocol("Cardiac Rehabilitation",ClinicalProfileType.CARDIAC_REHAB);
+
+        assertThrows(IllegalArgumentException.class,() -> new ProtocolSession(protocol));
+        
+    }
+    
+    //Checks that a protocol without a patient profile is rejected
+    @Test
+    void testMissingPatientProfile() {
+        TherapyProtocol protocol = new TherapyProtocol("Cardiac Rehabilitation", null);
+
+        assertThrows(IllegalArgumentException.class,() -> new ProtocolSession(protocol));
+    }
+
+    //Checks that starting selects the first exercise
+    @Test
+    void testStartSession() {
+        ProtocolSession session = new ProtocolSession(createValidProtocol());
+
+        session.start();
+
+        assertEquals(SessionState.RUNNING, session.getState());
+        assertEquals(0, session.getCurrentExerciseIndex());
+        assertSame(session.getExercises().get(0),session.getCurrentExercise());
+    }
+
+    //Checks that an already running session cannot be started again
+    @Test
+    void testStartAlreadyRunningSession() {
+        ProtocolSession session = new ProtocolSession(createValidProtocol());
+
+        session.start();
+
+        assertThrows(IllegalStateException.class,() -> session.start());
+    }
+    
 }
 
