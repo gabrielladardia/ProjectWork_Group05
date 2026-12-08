@@ -131,4 +131,24 @@ public class ProtocolSession {
         return new ArrayList<>(exercises.subList(startIndex, exercises.size()));
     }  
     
+    public void addUpcomingExercise(RehabilitationExercise exercise, int position) {
+
+        //Allow insertion only during protocol execution
+        if (state != SessionState.RUNNING) {
+            throw new IllegalStateException("The protocol is not running.");
+        }
+
+        //Allow insertion only after the current exercise
+        if (position <= currentExerciseIndex || position > exercises.size()) {
+            throw new IllegalArgumentException("Invalid insertion position.");
+        }
+
+        //Insert an independent exercise instance
+        exercises.add(position, new ProtocolExercise(exercise));
+    }
+    
+    public void addUpcomingExercise(RehabilitationExercise exercise) {
+        addUpcomingExercise(exercise, exercises.size());
+    }    
+
 }
