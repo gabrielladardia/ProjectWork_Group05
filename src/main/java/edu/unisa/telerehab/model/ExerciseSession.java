@@ -92,6 +92,19 @@ public class ExerciseSession {
 
         state = SessionState.RUNNING;
     }
+    
+    /**
+     * Stops an active exercise execution while preserving its progress.
+     *
+     * @throws IllegalStateException if the session is not active
+     */
+    public void stop() {
+        if (!isActive()) {
+            throw new IllegalStateException("The session is not active.");
+        }
+
+        state = SessionState.STOPPED;
+    }    
 
     /**
      * Starts the execution of the exercise.
