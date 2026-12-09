@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.ProgressBar?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Allows clinicians to select and execute a therapy protocol
+     and follow its progress until completion.
+     Controller: ProtocolSessionController. -->
+
+<BorderPane prefWidth="900.0" prefHeight="550.0"
+            xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="edu.unisa.telerehab.controller.ProtocolSessionController">
+
+    <!-- Set the internal margins of the view -->
+    <padding>
+        <Insets top="16.0" right="16.0" bottom="16.0" left="16.0"/>
+    </padding>
+
+    <!-- Header -->
+    <top>
+        <VBox spacing="4.0">
+            <Label text="Protocol session"
+                   style="-fx-font-size: 18px; -fx-font-weight: bold;"/>
+            <BorderPane.margin>
+                <Insets bottom="12.0"/>
+            </BorderPane.margin>
+        </VBox>
+    </top>
+
+    <center>
+        <HBox spacing="20.0">
+
+            <!-- Protocols available for execution -->
+            <VBox spacing="6.0" HBox.hgrow="ALWAYS">
+
+                <Label text="Select a protocol"
+                       style="-fx-font-weight: bold;"/>
+
+                <ListView fx:id="protocolListView"
+                          VBox.vgrow="ALWAYS"/>
+
+            </VBox>
+
+            <ScrollPane fitToWidth="true" prefWidth="460.0">
+
+                <!-- Session configuration and progress -->
+                <VBox spacing="12.0" prefWidth="460.0">
+
+                    <Button fx:id="startButton"
+                            text="Start protocol"
+                            onAction="#onStartProtocol"/>
+
+                    <Label text="Session"
+                           style="-fx-font-weight: bold;"/>
+
+                    <Label fx:id="sessionProtocolLabel"
+                           text="Protocol: -"/>
+
+                    <Label fx:id="patientProfileLabel"
+                           text="Patient profile: -"/>
+
+                    <Label fx:id="currentExerciseLabel"
+                           text="Current exercise: -"/>
+
+                    <Label fx:id="sessionStateLabel"
+                           text="State: -"/>
+
+                    <Label fx:id="progressLabel"
+                           text="Progress: -"/>
+
+                    <ProgressBar fx:id="progressBar"
+                                 progress="0.0"
+                                 maxWidth="Infinity"/>
+
+                    <!-- Upcoming exercises -->
+                    <Label text="Upcoming exercises"
+                           style="-fx-font-weight: bold;"/>
+
+                    <ListView fx:id="upcomingExercisesListView"
+                              prefHeight="140.0"/>
+
+                    <!-- Add upcoming exercises -->
+                    <Label text="Add upcoming exercise"
+                           style="-fx-font-weight: bold;"/>
+
+                    <ComboBox fx:id="exerciseComboBox"
+                              promptText="Select an exercise"
+                              maxWidth="Infinity"/>
+
+                    <Label text="Insertion position"/>
+
+                    <ComboBox fx:id="positionComboBox"
+                              maxWidth="Infinity"/>
+
+                    <Button fx:id="addExerciseButton"
+                            text="Add exercise"
+                            onAction="#onAddUpcomingExercise"/>
+
+                    <!-- Reusable physiological session monitor -->
+                    <fx:include fx:id="sessionMonitor"
+                                source="SessionMonitorView.fxml"/>
+
+                </VBox>
+
+            </ScrollPane>
+
+        </HBox>
+    </center>
+
+</BorderPane>
