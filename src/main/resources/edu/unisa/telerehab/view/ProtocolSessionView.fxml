@@ -58,6 +58,24 @@
                     <Button fx:id="startButton"
                             text="Start protocol"
                             onAction="#onStartProtocol"/>
+                    
+                    <!-- Session execution controls -->
+                    <HBox spacing="8.0">
+                        <Button fx:id="pauseButton"
+                                text="Pause"
+                                onAction="#onPauseProtocol"
+                                disable="true"/>
+
+                        <Button fx:id="resumeButton"
+                                text="Resume"
+                                onAction="#onResumeProtocol"
+                                disable="true"/>
+
+                        <Button fx:id="stopButton"
+                                text="Stop"
+                                onAction="#onStopProtocol"
+                                disable="true"/>
+                    </HBox>
 
                     <Label text="Session"
                            style="-fx-font-weight: bold;"/>

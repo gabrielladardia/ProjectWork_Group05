@@ -75,36 +75,16 @@ public class ExerciseSessionController {
      * @param exerciseService the shared exercise service
      * @param sessionService  the shared exercise session service
      */
-    /*public void setData(ExerciseService exerciseService, ExerciseSessionService sessionService) {
-
-        if (exerciseService == null || sessionService == null) {
-            throw new IllegalArgumentException("Exercise and session services are required.");
-        }
-
-        this.exerciseService = exerciseService;
-        this.sessionService = sessionService;
-
-        refreshExerciseList();
-    }*/
-    public void setData(ExerciseService exerciseService, ExerciseSessionService sessionService) {
+    public void setData(ExerciseService exerciseService,
+                        ExerciseSessionService sessionService) {
 
         if (exerciseService == null || sessionService == null) {
             throw new IllegalArgumentException(
                     "Exercise and session services are required.");
         }
 
-        //Unregister the monitor from the previous service
-        if (this.sessionService != null) {
-            this.sessionService.removeTelemetryListener(
-                    sessionMonitorController);
-        }
-
         this.exerciseService = exerciseService;
         this.sessionService = sessionService;
-
-        //Register the Session Monitor as a telemetry observer
-        this.sessionService.addTelemetryListener(
-                sessionMonitorController);
 
         refreshExerciseList();
     }
@@ -132,7 +112,10 @@ public class ExerciseSessionController {
         }
 
         try {
-
+            
+            //Register the Session Monitor as a telemetry observer
+            sessionService.addTelemetryListener(sessionMonitorController);
+            
             //Create and start the session (validates the patient profile)
             ExerciseSession session = sessionService.startExercise(exercise, profile);
 
@@ -141,8 +124,11 @@ public class ExerciseSessionController {
             updateSessionView(session);
 
             timeline.play();
-
+            
         } catch (IllegalArgumentException | IllegalStateException e) {
+
+            sessionService.removeTelemetryListener(sessionMonitorController);
+
             showWarning(e.getMessage());
         }
     }
@@ -192,6 +178,8 @@ public class ExerciseSessionController {
         try {
             sessionService.stopSession();
             timeline.stop();
+            
+            sessionService.removeTelemetryListener(sessionMonitorController);            
 
             ExerciseSession session = sessionService.getCurrentSession();
             updateSessionView(session);
@@ -213,6 +201,7 @@ public class ExerciseSessionController {
 
         if (session.isCompleted()) {
             timeline.stop();
+            sessionService.removeTelemetryListener(sessionMonitorController);
             showInformation("Exercise \"" + session.getExercise().getName() + "\" completed.");
         }
     }
