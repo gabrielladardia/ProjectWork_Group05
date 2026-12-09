@@ -15,6 +15,8 @@ import javafx.stage.Stage;
 import edu.unisa.telerehab.controller.ExerciseCreationController;
 import edu.unisa.telerehab.service.ExerciseService;
 import edu.unisa.telerehab.controller.ExerciseLibraryController;
+import edu.unisa.telerehab.controller.ExerciseSessionController;
+import edu.unisa.telerehab.service.ExerciseSessionService;
 
 /**
  * Entry point of the telerehabilitation application.
@@ -25,6 +27,7 @@ public class TelerehabApplication extends Application {
 
     private final ProtocolService protocolService = new ProtocolService();
     private final ExerciseService exerciseService = new ExerciseService();
+    private final ExerciseSessionService sessionService = new ExerciseSessionService();
     
     @Override
     public void start(Stage stage) throws Exception {
@@ -64,8 +67,19 @@ public class TelerehabApplication extends Application {
         exerciseController.setData(exerciseService);
         
         
+        //Load the exercise session view
+        FXMLLoader sessionLoader = new FXMLLoader(
+                getClass().getResource(
+                        "/edu/unisa/telerehab/view/ExerciseSessionView.fxml"));
+
+        Tab sessionTab = new Tab("Exercise Session", sessionLoader.load());
+
+        //Set the shared exercise and session services
+        ExerciseSessionController sessionController = sessionLoader.getController();
+        sessionController.setData(exerciseService, sessionService);
+
         //Create the application tabs
-        TabPane tabPane = new TabPane(libraryTab, exercisesTab, protocolsTab);
+        TabPane tabPane = new TabPane(libraryTab, exercisesTab, protocolsTab, sessionTab);
         tabPane.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
 
         //Refresh the exercise library when its tab is selected
@@ -74,6 +88,13 @@ public class TelerehabApplication extends Application {
                 libraryController.refreshExerciseList();
             }
         });       
+
+        //Refresh the exercises available for execution when the session tab is selected
+        sessionTab.setOnSelectionChanged(event -> {
+            if (sessionTab.isSelected()) {
+                sessionController.refreshExerciseList();
+            }
+        });
         
         //Display the main window
         stage.setTitle("Telerehabilitation & Biofeedback Session Manager");
