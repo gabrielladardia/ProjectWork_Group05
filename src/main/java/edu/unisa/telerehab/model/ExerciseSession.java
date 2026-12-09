@@ -66,6 +66,45 @@ public class ExerciseSession {
     public int getCompletedRepetitions() {
         return completedRepetitions;
     }
+    
+    /**
+     * Pauses the exercise execution without losing its progress.
+     *
+     * @throws IllegalStateException if the session is not running
+     */
+    public void pause() {
+        if (state != SessionState.RUNNING) {
+            throw new IllegalStateException("The session is not running.");
+        }
+
+        state = SessionState.PAUSED;
+    }    
+
+    /**
+     * Resumes a paused exercise execution from its current progress.
+     *
+     * @throws IllegalStateException if the session is not paused
+     */
+    public void resume() {
+        if (state != SessionState.PAUSED) {
+            throw new IllegalStateException("The session is not paused.");
+        }
+
+        state = SessionState.RUNNING;
+    }
+    
+    /**
+     * Stops an active exercise execution while preserving its progress.
+     *
+     * @throws IllegalStateException if the session is not active
+     */
+    public void stop() {
+        if (!isActive()) {
+            throw new IllegalStateException("The session is not active.");
+        }
+
+        state = SessionState.STOPPED;
+    }    
 
     /**
      * Starts the execution of the exercise.

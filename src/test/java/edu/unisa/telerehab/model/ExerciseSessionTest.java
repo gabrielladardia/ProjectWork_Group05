@@ -236,4 +236,208 @@ class ExerciseSessionTest {
         assertEquals(DURATION_SECONDS, session.getElapsedSeconds());
         assertEquals(SessionState.COMPLETED, session.getState());
     }
+
+    // ---------- Pause ----------
+
+    //Checks that pausing preserves the exercise progress
+    @Test
+    void testPauseSession() {
+        ExerciseSession session = startedSession(repetitionExercise());
+        int seconds = ExerciseSession.SECONDS_PER_REPETITION * 2;
+
+        advanceSeconds(session, seconds);
+        session.pause();
+
+        assertEquals(SessionState.PAUSED, session.getState());
+        assertEquals(seconds, session.getElapsedSeconds());
+        assertEquals(2, session.getCompletedRepetitions());
+        assertTrue(session.isActive());
+    }
+
+    //Checks that a session cannot be paused before starting
+    @Test
+    void testPauseBeforeStart() {
+        ExerciseSession session = new ExerciseSession(
+                durationExercise(), ClinicalProfileType.ATHLETIC);
+
+        assertThrows(IllegalStateException.class, () -> session.pause());
+
+        assertEquals(SessionState.IDLE, session.getState());
+    }
+
+    //Checks that an already paused session cannot be paused again
+    @Test
+    void testPauseAlreadyPausedSession() {
+        ExerciseSession session = startedSession(durationExercise());
+
+        session.pause();
+
+        assertThrows(IllegalStateException.class, () -> session.pause());
+
+        assertEquals(SessionState.PAUSED, session.getState());
+    }
+
+    //Checks that a completed session cannot be paused
+    @Test
+    void testPauseAfterCompletion() {
+        ExerciseSession session = startedSession(durationExercise());
+
+        advanceSeconds(session, DURATION_SECONDS);
+
+        assertThrows(IllegalStateException.class, () -> session.pause());
+
+        assertEquals(SessionState.COMPLETED, session.getState());
+    }
+
+    //Checks that exercise execution cannot advance while paused
+    @Test
+    void testAdvanceWhilePaused() {
+        ExerciseSession session = startedSession(durationExercise());
+
+        advanceSeconds(session, 10);
+        session.pause();
+
+        assertThrows(IllegalStateException.class, () -> session.advance(1));
+
+        assertEquals(SessionState.PAUSED, session.getState());
+        assertEquals(10, session.getElapsedSeconds());
+    }
+  
+    // ---------- Resume ----------
+
+    //Checks that resuming preserves the exercise progress
+    @Test
+    void testResumeSession() {
+        ExerciseSession session = startedSession(repetitionExercise());
+        int seconds = ExerciseSession.SECONDS_PER_REPETITION * 2;
+
+        advanceSeconds(session, seconds);
+        session.pause();
+        session.resume();
+
+        assertEquals(SessionState.RUNNING, session.getState());
+        assertEquals(seconds, session.getElapsedSeconds());
+        assertEquals(2, session.getCompletedRepetitions());
+        assertTrue(session.isActive());
+    }
+
+    //Checks that a session cannot be resumed before starting
+    @Test
+    void testResumeBeforeStart() {
+        ExerciseSession session = new ExerciseSession(
+                durationExercise(), ClinicalProfileType.ATHLETIC);
+
+        assertThrows(IllegalStateException.class, () -> session.resume());
+
+        assertEquals(SessionState.IDLE, session.getState());
+    }
+
+    //Checks that a running session cannot be resumed
+    @Test
+    void testResumeWhileRunning() {
+        ExerciseSession session = startedSession(durationExercise());
+
+        assertThrows(IllegalStateException.class, () -> session.resume());
+
+        assertEquals(SessionState.RUNNING, session.getState());
+    }
+
+    //Checks that a completed session cannot be resumed
+    @Test
+    void testResumeAfterCompletion() {
+        ExerciseSession session = startedSession(durationExercise());
+
+        advanceSeconds(session, DURATION_SECONDS);
+
+        assertThrows(IllegalStateException.class, () -> session.resume());
+
+        assertEquals(SessionState.COMPLETED, session.getState());
+    }
+
+    //Checks that exercise execution can advance after resuming
+    @Test
+    void testAdvanceAfterResume() {
+        ExerciseSession session = startedSession(durationExercise());
+
+        advanceSeconds(session, 10);
+        session.pause();
+        session.resume();
+        advanceSeconds(session, 5);
+
+        assertEquals(SessionState.RUNNING, session.getState());
+        assertEquals(15, session.getElapsedSeconds());
+    }
+
+    // ---------- Stop ----------
+
+    //Checks that stopping a running exercise preserves its progress
+    @Test
+    void testStopWhileRunning() {
+        ExerciseSession session = startedSession(repetitionExercise());
+        int seconds = ExerciseSession.SECONDS_PER_REPETITION * 2;
+
+        advanceSeconds(session, seconds);
+        session.stop();
+
+        assertEquals(SessionState.STOPPED, session.getState());
+        assertEquals(seconds, session.getElapsedSeconds());
+        assertEquals(2, session.getCompletedRepetitions());
+        assertFalse(session.isActive());
+        assertFalse(session.isCompleted());
+    }
+
+    //Checks that a paused exercise can be stopped
+    @Test
+    void testStopWhilePaused() {
+        ExerciseSession session = startedSession(durationExercise());
+
+        advanceSeconds(session, 10);
+        session.pause();
+        session.stop();
+
+        assertEquals(SessionState.STOPPED, session.getState());
+        assertEquals(10, session.getElapsedSeconds());
+        assertFalse(session.isActive());
+    }
+
+    //Checks that a session cannot be stopped before starting
+    @Test
+    void testStopBeforeStart() {
+        ExerciseSession session = new ExerciseSession(
+                durationExercise(), ClinicalProfileType.ATHLETIC);
+
+        assertThrows(IllegalStateException.class, () -> session.stop());
+
+        assertEquals(SessionState.IDLE, session.getState());
+    }
+
+    //Checks that a completed session cannot be stopped
+    @Test
+    void testStopAfterCompletion() {
+        ExerciseSession session = startedSession(durationExercise());
+
+        advanceSeconds(session, DURATION_SECONDS);
+
+        assertThrows(IllegalStateException.class, () -> session.stop());
+
+        assertEquals(SessionState.COMPLETED, session.getState());
+    }
+
+    //Checks that a stopped exercise cannot continue its execution
+    @Test
+    void testStoppedSessionCannotContinue() {
+        ExerciseSession session = startedSession(durationExercise());
+
+        advanceSeconds(session, 10);
+        session.stop();
+
+        assertThrows(IllegalStateException.class, () -> session.start());
+        assertThrows(IllegalStateException.class, () -> session.pause());
+        assertThrows(IllegalStateException.class, () -> session.resume());
+        assertThrows(IllegalStateException.class, () -> session.stop());
+        assertThrows(IllegalStateException.class, () -> session.advance(1));
+
+        assertEquals(SessionState.STOPPED, session.getState());
+        assertEquals(10, session.getElapsedSeconds());
+    }    
 }
