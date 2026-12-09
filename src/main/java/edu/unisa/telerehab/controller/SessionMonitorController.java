@@ -8,13 +8,15 @@ import edu.unisa.medsim.TelemetrySample;
 import java.util.Locale;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
+import edu.unisa.telerehab.service.TelemetryListener;
+import javafx.application.Platform;
 
 /**
  * Manages the visualization of physiological telemetry
  * in the Session Monitor.
  *
  */
-public class SessionMonitorController {
+public class SessionMonitorController implements TelemetryListener {
 
     @FXML
     private Label heartRateLabel;
@@ -52,7 +54,22 @@ public class SessionMonitorController {
         painLabel.setText(
                 String.format("%d / 10", sample.getPainScore()));
     }
+    /**
+    /**
+     * Receives new telemetry samples from the session service
+     * and updates the monitor on the JavaFX Application Thread.
+     *
+     * @param sample the new telemetry sample
+     */
+    @Override
+    public void onTelemetryUpdate(TelemetrySample sample) {
 
+        if (Platform.isFxApplicationThread()) {
+            updateTelemetry(sample);
+        } else {
+            Platform.runLater(() -> updateTelemetry(sample));
+        }
+    }
     /**
      * Clears the previously displayed telemetry values.
      */

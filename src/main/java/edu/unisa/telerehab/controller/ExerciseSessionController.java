@@ -37,6 +37,8 @@ public class ExerciseSessionController {
     @FXML private Label sessionStateLabel;
     @FXML private Label progressLabel;
     @FXML private ProgressBar progressBar;
+    @FXML 
+    private SessionMonitorController sessionMonitorController;
 
     private ExerciseService exerciseService;
     private ExerciseSessionService sessionService;
@@ -67,7 +69,7 @@ public class ExerciseSessionController {
      * @param exerciseService the shared exercise service
      * @param sessionService  the shared exercise session service
      */
-    public void setData(ExerciseService exerciseService, ExerciseSessionService sessionService) {
+    /*public void setData(ExerciseService exerciseService, ExerciseSessionService sessionService) {
 
         if (exerciseService == null || sessionService == null) {
             throw new IllegalArgumentException("Exercise and session services are required.");
@@ -75,6 +77,28 @@ public class ExerciseSessionController {
 
         this.exerciseService = exerciseService;
         this.sessionService = sessionService;
+
+        refreshExerciseList();
+    }*/
+    public void setData(ExerciseService exerciseService, ExerciseSessionService sessionService) {
+
+        if (exerciseService == null || sessionService == null) {
+            throw new IllegalArgumentException(
+                    "Exercise and session services are required.");
+        }
+
+        //Unregister the monitor from the previous service
+        if (this.sessionService != null) {
+            this.sessionService.removeTelemetryListener(
+                    sessionMonitorController);
+        }
+
+        this.exerciseService = exerciseService;
+        this.sessionService = sessionService;
+
+        //Register the Session Monitor as a telemetry observer
+        this.sessionService.addTelemetryListener(
+                sessionMonitorController);
 
         refreshExerciseList();
     }
