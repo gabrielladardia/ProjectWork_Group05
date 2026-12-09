@@ -1,6 +1,7 @@
 package edu.unisa.telerehab.model;
 
 import edu.unisa.medsim.ClinicalProfileType;
+import edu.unisa.medsim.TelemetrySample;
 
 /**
  * Represents the execution of a single rehabilitation exercise
@@ -21,6 +22,9 @@ public class ExerciseSession {
     private SessionState state;
     private int elapsedSeconds;
     private int completedRepetitions;
+
+    /** Latest physiological telemetry generated for this session. */
+    private TelemetrySample latestTelemetry;
 
     /**
      * Creates a new session in the IDLE state, ready to be started.
@@ -150,6 +154,28 @@ public class ExerciseSession {
      */
     public boolean isActive() {
         return state == SessionState.RUNNING || state == SessionState.PAUSED;
+    }
+
+    /**
+     * Returns the latest telemetry sample generated for this session.
+     *
+     * @return the latest telemetry sample, or null if none has been generated yet
+     */
+    public TelemetrySample getLatestTelemetry() {
+        return latestTelemetry;
+    }
+
+    /**
+     * Stores the latest telemetry sample generated for this session.
+     *
+     * @param sample the new telemetry sample
+     * @throws IllegalArgumentException if the sample is null
+     */
+    public void updateTelemetry(TelemetrySample sample) {
+        if (sample == null) {
+            throw new IllegalArgumentException("Invalid telemetry sample.");
+        }
+        latestTelemetry = sample;
     }
 
     /**

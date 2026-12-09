@@ -67,23 +67,38 @@ public class ExerciseSessionService {
 
         //Activate the telemetry simulation with the selected patient profile
         telemetrySimulator = new PatientTelemetrySimulator(patientProfile, seed);
+        session.updateTelemetry(telemetrySimulator.getCurrentSample());
 
         currentSession = session;
         return session;
     }
 
     /**
-     * Advances the current session by the given amount of time.
+     * Advances the current session by the given amount of time and generates
+     * the corresponding physiological telemetry, using the selected patient
+     * profile and the prescribed exercise intensity.
      * Called periodically while the exercise is running.
      *
      * @param deltaSeconds the time step in seconds (must be greater than zero)
+     * @return the new telemetry sample
      * @throws IllegalStateException if no session is running
      */
-    public void advanceSession(int deltaSeconds) {
+    public TelemetrySample advanceSession(int deltaSeconds) {
         if (currentSession == null) {
             throw new IllegalStateException("No exercise session has been started.");
         }
+
+        //Advance the exercise (it may be completed in this step)
+        int elapsedBefore = currentSession.getElapsedSeconds();
         currentSession.advance(deltaSeconds);
+
+        //Simulate only the time actually executed, so telemetry and progress stay aligned
+        int executedSeconds = currentSession.getElapsedSeconds() - elapsedBefore;
+        int intensity = currentSession.getExercise().getIntensityLevel().getSimulatorIntensity();
+
+        TelemetrySample sample = telemetrySimulator.step(executedSeconds, intensity, false);
+        currentSession.updateTelemetry(sample);
+        return sample;
     }
 
     /**
@@ -102,7 +117,7 @@ public class ExerciseSessionService {
      * @return the latest telemetry sample, or null if no session has been started
      */
     public TelemetrySample getCurrentTelemetry() {
-        return telemetrySimulator == null ? null : telemetrySimulator.getCurrentSample();
+        return currentSession == null ? null : currentSession.getLatestTelemetry();
     }
 
     /**
