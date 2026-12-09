@@ -234,6 +234,33 @@ public class ProtocolSession {
     
     public void addUpcomingExercise(RehabilitationExercise exercise) {
         addUpcomingExercise(exercise, exercises.size());
-    }    
+    }  
+    /**
+    * Removes an upcoming exercise from the current protocol session without
+     * affecting the original therapy protocol.
+     *
+     * @param position the index of the exercise to remove
+     * @throws IllegalStateException if the protocol is not running
+     * @throws IllegalArgumentException if the position is invalid
+     */
+    public void removeUpcomingExercise(int position) {
+
+        //Allow removal only during protocol execution
+        if (state != SessionState.RUNNING) {
+            throw new IllegalStateException(
+                    "The protocol is not running.");
+        }
+
+        //Prevent removal of current or previous exercises
+        if (position <= currentExerciseIndex
+                || position >= exercises.size()) {
+
+            throw new IllegalArgumentException(
+                    "Invalid removal position.");
+        }
+
+        //Remove only the selected upcoming exercise
+        exercises.remove(position);
+    }
 
 }

@@ -100,6 +100,21 @@ public class ProtocolSessionService {
             exerciseSessionService.terminateTelemetry();
         }
     }
+    /**
+    * Removes an upcoming exercise from the running protocol.
+     *
+     * @param position the index of the exercise to remove
+     * @throws IllegalStateException if the protocol is not running
+     * @throws IllegalArgumentException if the position is invalid
+     */
+    public void removeUpcomingExercise(int position) {
+
+        if (currentSession == null || currentSession.getState() != SessionState.RUNNING) {
+            throw new IllegalStateException("The protocol is not running.");
+        }
+
+        currentSession.removeUpcomingExercise(position);
+    }
     public ProtocolSession getCurrentSession() {
         return currentSession;
     }
