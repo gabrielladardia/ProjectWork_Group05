@@ -1,5 +1,5 @@
 package edu.unisa.telerehab.service;
-
+import edu.unisa.telerehab.model.SessionState;
 import edu.unisa.medsim.ClinicalProfileType;
 import edu.unisa.medsim.PatientTelemetrySimulator;
 import edu.unisa.medsim.TelemetrySample;
@@ -7,6 +7,7 @@ import edu.unisa.telerehab.model.ExerciseSession;
 import edu.unisa.telerehab.model.RehabilitationExercise;
 import java.util.ArrayList;
 import java.util.List;
+
 
 /**
  * Provides services for executing a single rehabilitation exercise.
@@ -192,7 +193,24 @@ public class ExerciseSessionService {
     public boolean isTelemetryActive() {
         return telemetrySimulator != null;
     }
+    /**
+     * Interrupts the current protocol exercise without terminating the
+     * telemetry simulation.
+     *
+     * @throws IllegalStateException if no protocol exercise is running
+     */
+    void interruptCurrentProtocolExercise() {
 
+        if (currentSession == null
+                || currentSession.getState() != SessionState.RUNNING
+                || terminateTelemetryOnCompletion) {
+
+            throw new IllegalStateException(
+                    "No protocol exercise is running.");
+        }
+
+        currentSession.stop();
+    }
     /**
      * Terminates the telemetry simulation of the current session:
      * no further telemetry is generated or published.

@@ -44,8 +44,8 @@ public class ProtocolSessionService {
     public void advanceSession(int deltaSeconds) {
 
         //Check that the protocol is running
-        if (currentSession == null ||
-                currentSession.getState() != SessionState.RUNNING) {
+        if (currentSession == null
+                || currentSession.getState() != SessionState.RUNNING) {
             throw new IllegalStateException("The protocol is not running.");
         }
 
@@ -54,20 +54,52 @@ public class ProtocolSessionService {
 
         ExerciseSession exerciseSession = exerciseSessionService.getCurrentSession();
 
-        //Move to the next exercise after completion
         if (exerciseSession.isCompleted()) {
 
             currentSession.completeCurrentExercise();
 
-            if (currentSession.getState() == SessionState.RUNNING) {
-                startCurrentExercise(currentSession);
-            } else {
-                //Terminate telemetry when the protocol is completed
-                exerciseSessionService.terminateTelemetry();
-            }
+            continueProtocol();
         }
     }
+    /**
+     * Skips the running exercise and continues the protocol, preserving the
+     * physiological simulation state.
+     *
+     * @throws IllegalStateException if the protocol is not running
+     */
+    public void skipCurrentExercise() {
 
+        if (currentSession == null
+                || currentSession.getState() != SessionState.RUNNING) {
+
+            throw new IllegalStateException(
+                    "The protocol is not running.");
+        }
+
+        //Interrupt the current exercise
+        exerciseSessionService.interruptCurrentProtocolExercise();
+
+        //Update protocol progress without counting a completion
+        currentSession.skipCurrentExercise();
+
+        //Start the next exercise or terminate the simulation
+        continueProtocol();
+    }
+    /**
+    * Continues protocol execution or terminates telemetry when no exercises
+     * remain.
+     */
+    private void continueProtocol() {
+
+        if (currentSession.getState() == SessionState.RUNNING) {
+
+            startCurrentExercise(currentSession);
+
+        } else {
+
+            exerciseSessionService.terminateTelemetry();
+        }
+    }
     public ProtocolSession getCurrentSession() {
         return currentSession;
     }
