@@ -96,7 +96,7 @@ public class ProtocolSession {
 
         state = SessionState.STOPPED;
     }
-
+    /*
     public void completeCurrentExercise() {
 
         //Allow exercise completion only while running
@@ -115,7 +115,53 @@ public class ProtocolSession {
             this.state = SessionState.COMPLETED;
         }
         
-    }    
+    }  */  
+            /**
+         * Marks the current exercise as completed
+         * and advances the protocol execution.
+         *
+         * @throws IllegalStateException if the session is not running
+         */
+        public void completeCurrentExercise() {
+
+            if (state != SessionState.RUNNING) {
+                throw new IllegalStateException(
+                        "The session is not running.");
+            }
+
+            completedExercises++;
+
+            advanceToNextExercise();
+        }
+
+        /**
+         * Skips the current exercise without marking it
+         * as completed and advances the protocol execution.
+         *
+         * @throws IllegalStateException if the session is not running
+         */
+        public void skipCurrentExercise() {
+
+            if (state != SessionState.RUNNING) {
+                throw new IllegalStateException(
+                        "The session is not running.");
+            }
+
+            advanceToNextExercise();
+        }
+
+        /**
+         * Advances to the next exercise or completes
+         * the protocol if no exercises remain.
+         */
+        private void advanceToNextExercise() {
+
+            currentExerciseIndex++;
+
+            if (currentExerciseIndex >= exercises.size()) {
+                state = SessionState.COMPLETED;
+            }
+        }
 
     
     public List<ProtocolExercise> getExercises() {
