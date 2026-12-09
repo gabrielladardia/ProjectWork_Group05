@@ -26,7 +26,7 @@ public class ProtocolSessionService {
     public ProtocolSession startProtocol(TherapyProtocol protocol) {
 
         //Prevent overlapping sessions
-        if (hasActiveSession() || exerciseSessionService.hasActiveSession()) {
+        if (hasActiveSession() || exerciseSessionService.hasActiveSession() || exerciseSessionService.isTelemetryActive()) {
             throw new IllegalStateException("Another session is already active.");
         }
 
@@ -61,6 +61,9 @@ public class ProtocolSessionService {
 
             if (currentSession.getState() == SessionState.RUNNING) {
                 startCurrentExercise(currentSession);
+            } else {
+                //Terminate telemetry when the protocol is completed
+                exerciseSessionService.terminateTelemetry();
             }
         }
     }
@@ -75,6 +78,6 @@ public class ProtocolSessionService {
 
     private void startCurrentExercise(ProtocolSession session) {
 
-        exerciseSessionService.startExercise(session.getCurrentExercise().toRehabilitationExercise(),session.getTargetPatientProfile());
+        exerciseSessionService.startProtocolExercise(session.getCurrentExercise().toRehabilitationExercise(),session.getTargetPatientProfile());
     }
 }

@@ -9,6 +9,7 @@ import edu.unisa.medsim.ClinicalProfileType;
 import edu.unisa.telerehab.model.*;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
+import edu.unisa.medsim.TelemetrySample;
 
 /**
  * Tests the integration of protocol and exercise executionxs
@@ -84,8 +85,19 @@ public class ProtocolSessionServiceTest {
         assertEquals(SessionState.RUNNING, second.getState());
         assertEquals(1, session.getCurrentExerciseIndex());
         assertEquals(1, session.getCompletedExerciseCount());
-    }
 
+        //Verify telemetry continuity between exercises
+        TelemetrySample lastSample = first.getLatestTelemetry();
+        TelemetrySample nextSample = second.getLatestTelemetry();
+
+        assertTrue(exerciseService.isTelemetryActive());
+        assertEquals(30, nextSample.getElapsedSeconds());
+        assertEquals(lastSample.getHeartRateBpm(), nextSample.getHeartRateBpm(), 1e-9);
+        assertEquals(lastSample.getSpo2Percentage(), nextSample.getSpo2Percentage(), 1e-9);
+        assertEquals(lastSample.getFatigueIndex(), nextSample.getFatigueIndex(), 1e-9);
+
+    }
+    
     @Test
     void testProtocolCompletion() {
 
@@ -98,6 +110,10 @@ public class ProtocolSessionServiceTest {
         assertEquals(2, session.getCompletedExerciseCount());
         assertFalse(service.hasActiveSession());
         assertFalse(exerciseService.hasActiveSession());
+
+        //Verify telemetry termination at protocol completion
+        assertFalse(exerciseService.isTelemetryActive());
+        assertEquals(70, exerciseService.getCurrentTelemetry().getElapsedSeconds());
     }
 
     @Test
