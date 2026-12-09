@@ -72,4 +72,20 @@ public class ProtocolExercise {
     public Integer getMaxSafeHeartRate() {
         return maxSafeHeartRate;
     }
+    
+    /**
+     * Creates an executable exercise using the protocol parameters.
+     * @return an independent rehabilitation exercise
+     */
+    public RehabilitationExercise toRehabilitationExercise() {
+        return new RehabilitationExercise(
+                name,
+                anatomicalDistrict,
+                duration,
+                targetRepetitions,
+                intensityLevel,
+                maxSafeHeartRate
+        );
+    }   
+    
 }

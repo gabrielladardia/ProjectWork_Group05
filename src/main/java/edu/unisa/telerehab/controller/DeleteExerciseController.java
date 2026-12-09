@@ -52,14 +52,17 @@ public class DeleteExerciseController {
 
         return alert.showAndWait().filter(response -> response == deleteButton).isPresent();
     }
-    public boolean handleDeleteExercise(RehabilitationExercise exercise){
+
+    public boolean handleDeleteExercise(RehabilitationExercise exercise) {
         // Check that an exercise is selected.
         if (exercise == null) {
             showError("Please select an exercise.");
             return false;
-        }if (!confirmDeletion(exercise)) { // Request confirmation before deleting.
+        }
+        if (!confirmDeletion(exercise)) { // Request confirmation before deleting.
             return false;
-        }try {
+        }
+        try {
             exerciseService.deleteExercise(exercise, protocolService); // Delete the exercise through the service.
             return true;
 
@@ -67,6 +70,6 @@ public class DeleteExerciseController {
             showError(e.getMessage());
             return false;
         }
-        }
-    
+    }
+
 }
