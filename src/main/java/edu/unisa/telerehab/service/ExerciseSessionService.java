@@ -25,7 +25,7 @@ public class ExerciseSessionService {
 
     private ExerciseSession currentSession;
 
-    /** Telemetry simulator of the current session. */
+    /** Telemetry simulator of the current session (null when the simulation is not active). */
     private PatientTelemetrySimulator telemetrySimulator;
 
     /** Components notified of every new telemetry sample (e.g. the Session Monitor). */
@@ -110,7 +110,34 @@ public class ExerciseSessionService {
 
         //Make the new telemetry available to the Session Monitor
         notifyTelemetryListeners(sample);
+
+        //Stop the simulation once the exercise is completed
+        if (currentSession.isCompleted()) {
+            terminateTelemetry();
+        }
         return sample;
+    }
+
+    /**
+     * Checks whether the telemetry simulation is active.
+     * It is active from the start of an exercise until its termination.
+     *
+     * @return true if telemetry is being simulated for the current session
+     */
+    public boolean isTelemetryActive() {
+        return telemetrySimulator != null;
+    }
+
+    /**
+     * Terminates the telemetry simulation of the current session:
+     * no further telemetry is generated or published.
+     * The last sample remains available through {@link #getCurrentTelemetry()}.
+     *
+     * <p>Called when the exercise is completed; it must also be called
+     * when the session is stopped (US1.17).</p>
+     */
+    private void terminateTelemetry() {
+        telemetrySimulator = null;
     }
 
     /**
