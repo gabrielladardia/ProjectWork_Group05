@@ -16,6 +16,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ProgressBar;
 import javafx.util.Duration;
+import edu.unisa.telerehab.model.SessionState;
 
 /**
  * Manages the execution of a single rehabilitation exercise
@@ -31,6 +32,11 @@ public class ExerciseSessionController {
     @FXML private ListView<RehabilitationExercise> exerciseListView;
     @FXML private ComboBox<ClinicalProfileType> patientProfileComboBox;
     @FXML private Button startButton;
+    
+    //Components used to control session execution
+    @FXML private Button pauseButton;
+    @FXML private Button resumeButton;
+    @FXML private Button stopButton;
 
     //Components used to display the session progress
     @FXML private Label sessionExerciseLabel;
@@ -132,7 +138,6 @@ public class ExerciseSessionController {
 
             sessionExerciseLabel.setText("Exercise: " + exercise.getName()
                     + " (" + profile + ")");
-            setControlsDisabled(true);
             updateSessionView(session);
 
             timeline.play();
@@ -141,6 +146,60 @@ public class ExerciseSessionController {
             showWarning(e.getMessage());
         }
     }
+    
+    /**
+     * Pauses the current exercise session and its timer.
+     */
+    @FXML
+    private void onPauseExercise() {
+
+        try {
+            sessionService.pauseSession();
+            timeline.pause();
+
+            ExerciseSession session = sessionService.getCurrentSession();
+            updateSessionView(session);
+
+        } catch (IllegalStateException e) {
+            showWarning(e.getMessage());
+        }
+    }    
+
+    /**
+     * Resumes the current exercise session and its timer.
+     */
+    @FXML
+    private void onResumeExercise() {
+
+        try {
+            sessionService.resumeSession();
+            timeline.play();
+
+            ExerciseSession session = sessionService.getCurrentSession();
+            updateSessionView(session);
+
+        } catch (IllegalStateException e) {
+            showWarning(e.getMessage());
+        }
+    }
+    
+    /**
+     * Stops the current exercise session and its timer.
+     */
+    @FXML
+    private void onStopExercise() {
+
+        try {
+            sessionService.stopSession();
+            timeline.stop();
+
+            ExerciseSession session = sessionService.getCurrentSession();
+            updateSessionView(session);
+
+        } catch (IllegalStateException e) {
+            showWarning(e.getMessage());
+        }
+    }    
 
     /**
      * Advances the running session and updates the view.
@@ -154,7 +213,6 @@ public class ExerciseSessionController {
 
         if (session.isCompleted()) {
             timeline.stop();
-            setControlsDisabled(false);
             showInformation("Exercise \"" + session.getExercise().getName() + "\" completed.");
         }
     }
@@ -171,16 +229,29 @@ public class ExerciseSessionController {
         progressLabel.setText("Progress: " + session.getProgress()
                 + " / " + session.getTarget() + " " + unit);
         progressBar.setProgress((double) session.getProgress() / session.getTarget());
+        
+        updateControls(session.getState());
     }
 
     /**
-     * Prevents changing the selection or starting another exercise while a session is running.
-     * @param disabled true to disable the controls
+     * Updates the availability of session controls
+     * according to the current session state.
+     *
+     * @param state the current session state
      */
-    private void setControlsDisabled(boolean disabled) {
-        exerciseListView.setDisable(disabled);
-        patientProfileComboBox.setDisable(disabled);
-        startButton.setDisable(disabled);
+    private void updateControls(SessionState state) {
+
+        boolean running = state == SessionState.RUNNING;
+        boolean paused = state == SessionState.PAUSED;
+        boolean active = running || paused;
+
+        exerciseListView.setDisable(active);
+        patientProfileComboBox.setDisable(active);
+        startButton.setDisable(active);
+
+        pauseButton.setDisable(!running);
+        resumeButton.setDisable(!paused);
+        stopButton.setDisable(!active);
     }
 
     private void showWarning(String message) {
