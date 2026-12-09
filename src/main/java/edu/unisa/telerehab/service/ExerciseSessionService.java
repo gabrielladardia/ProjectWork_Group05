@@ -5,13 +5,16 @@ import edu.unisa.medsim.PatientTelemetrySimulator;
 import edu.unisa.medsim.TelemetrySample;
 import edu.unisa.telerehab.model.ExerciseSession;
 import edu.unisa.telerehab.model.RehabilitationExercise;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Provides services for executing a single rehabilitation exercise.
  *
  * <p>Only one exercise session can be active at a time. When an exercise starts,
  * the provided telemetry simulation engine is activated with the selected
- * patient profile.</p>
+ * patient profile. Every new telemetry sample is published to the registered
+ * {@link TelemetryListener}s (Observer pattern).</p>
  */
 public class ExerciseSessionService {
 
@@ -24,6 +27,9 @@ public class ExerciseSessionService {
 
     /** Telemetry simulator of the current session. */
     private PatientTelemetrySimulator telemetrySimulator;
+
+    /** Components notified of every new telemetry sample (e.g. the Session Monitor). */
+    private final List<TelemetryListener> telemetryListeners = new ArrayList<>();
 
     /**
      * Creates a session service using the default simulation seed.
@@ -70,6 +76,9 @@ public class ExerciseSessionService {
         session.updateTelemetry(telemetrySimulator.getCurrentSample());
 
         currentSession = session;
+
+        //Publish the initial telemetry (patient baselines)
+        notifyTelemetryListeners(session.getLatestTelemetry());
         return session;
     }
 
@@ -98,7 +107,46 @@ public class ExerciseSessionService {
 
         TelemetrySample sample = telemetrySimulator.step(executedSeconds, intensity, false);
         currentSession.updateTelemetry(sample);
+
+        //Make the new telemetry available to the Session Monitor
+        notifyTelemetryListeners(sample);
         return sample;
+    }
+
+    /**
+     * Registers a component to be notified of every new telemetry sample.
+     *
+     * @param listener the listener to register
+     * @throws IllegalArgumentException if the listener is null
+     */
+    public void addTelemetryListener(TelemetryListener listener) {
+        if (listener == null) {
+            throw new IllegalArgumentException("Invalid telemetry listener.");
+        }
+        if (!telemetryListeners.contains(listener)) {
+            telemetryListeners.add(listener);
+        }
+    }
+
+    /**
+     * Unregisters a telemetry listener.
+     *
+     * @param listener the listener to remove
+     */
+    public void removeTelemetryListener(TelemetryListener listener) {
+        telemetryListeners.remove(listener);
+    }
+
+    /**
+     * Sends a telemetry sample to all registered listeners.
+     * A copy of the list is used, so a listener can unregister itself while being notified.
+     *
+     * @param sample the telemetry sample to publish
+     */
+    private void notifyTelemetryListeners(TelemetrySample sample) {
+        for (TelemetryListener listener : new ArrayList<>(telemetryListeners)) {
+            listener.onTelemetryUpdate(sample);
+        }
     }
 
     /**
