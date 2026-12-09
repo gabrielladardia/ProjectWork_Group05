@@ -89,4 +89,23 @@ class ProtocolExerciseTest {
         assertNull(protocolExercise.getDuration());
         assertEquals(15, protocolExercise.getTargetRepetitions());
     }
+    
+    @Test
+    void testToRehabilitationExercise() {
+
+        RehabilitationExercise original = createValidExercise();
+        ProtocolExercise protocolExercise = new ProtocolExercise(original);
+
+        //Modify the original exercise
+        original.setDuration(60);
+
+        //Create an executable exercise
+        RehabilitationExercise executable = protocolExercise.toRehabilitationExercise();
+
+        //Verify independence and preservation of protocol parameters
+        assertNotSame(original, executable);
+        assertEquals(30, executable.getDuration());
+        assertTrue(executable.isValid());
+    }    
+    
 }
