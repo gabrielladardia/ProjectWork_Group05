@@ -1,20 +1,50 @@
 package edu.unisa.telerehab.service;
 
 import edu.unisa.medsim.ClinicalProfileType;
+import edu.unisa.medsim.PatientTelemetrySimulator;
+import edu.unisa.medsim.TelemetrySample;
 import edu.unisa.telerehab.model.ExerciseSession;
 import edu.unisa.telerehab.model.RehabilitationExercise;
 
 /**
  * Provides services for executing a single rehabilitation exercise.
  *
- * <p>Only one exercise session can be active at a time.</p>
+ * <p>Only one exercise session can be active at a time. When an exercise starts,
+ * the provided telemetry simulation engine is activated with the selected
+ * patient profile.</p>
  */
 public class ExerciseSessionService {
 
+    /** Default simulation seed (the seed selection is covered by US1.21). */
+    public static final long DEFAULT_SEED = 42L;
+
+    private final long seed;
+
     private ExerciseSession currentSession;
 
+    /** Telemetry simulator of the current session. */
+    private PatientTelemetrySimulator telemetrySimulator;
+
     /**
-     * Creates and starts a new session for the selected exercise and patient profile.
+     * Creates a session service using the default simulation seed.
+     */
+    public ExerciseSessionService() {
+        this(DEFAULT_SEED);
+    }
+
+    /**
+     * Creates a session service using the given simulation seed.
+     * The same seed always produces the same telemetry.
+     *
+     * @param seed the seed used by the telemetry simulator
+     */
+    public ExerciseSessionService(long seed) {
+        this.seed = seed;
+    }
+
+    /**
+     * Creates and starts a new session for the selected exercise and patient profile,
+     * and activates the telemetry simulation with the selected profile.
      *
      * @param exercise       the rehabilitation exercise to execute
      * @param patientProfile the simulated patient profile
@@ -34,6 +64,9 @@ public class ExerciseSessionService {
         //Create the session (validates exercise and profile) and start it
         ExerciseSession session = new ExerciseSession(exercise, patientProfile);
         session.start();
+
+        //Activate the telemetry simulation with the selected patient profile
+        telemetrySimulator = new PatientTelemetrySimulator(patientProfile, seed);
 
         currentSession = session;
         return session;
@@ -60,6 +93,25 @@ public class ExerciseSessionService {
      */
     public ExerciseSession getCurrentSession() {
         return currentSession;
+    }
+
+    /**
+     * Returns the latest telemetry sample of the current session.
+     * Right after the start it contains the patient's baseline values.
+     *
+     * @return the latest telemetry sample, or null if no session has been started
+     */
+    public TelemetrySample getCurrentTelemetry() {
+        return telemetrySimulator == null ? null : telemetrySimulator.getCurrentSample();
+    }
+
+    /**
+     * Returns the seed used by the telemetry simulator.
+     *
+     * @return the simulation seed
+     */
+    public long getSeed() {
+        return seed;
     }
 
     /**
