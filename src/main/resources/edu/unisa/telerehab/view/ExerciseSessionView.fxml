@@ -9,6 +9,7 @@
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.control.ScrollPane?>
 
 <!-- Allows clinicians to select an exercise and a patient profile, start the exercise
     and follow its progress until completion.
@@ -46,9 +47,9 @@
                 <ListView fx:id="exerciseListView"
                           VBox.vgrow="ALWAYS"/>
             </VBox>
-
+            <ScrollPane fitToWidth="true" prefWidth="460.0">
             <!-- Session configuration and progress -->
-            <VBox spacing="12.0" prefWidth="320.0">
+            <VBox spacing="12.0" prefWidth="460.0">
 
                 <Label text="Patient profile"
                        style="-fx-font-weight: bold;"/>
@@ -68,7 +69,11 @@
                 <ProgressBar fx:id="progressBar"
                              progress="0.0"
                              maxWidth="Infinity"/>
+                <!-- Reusable physiological session monitor -->
+                <fx:include fx:id="sessionMonitor"
+                            source="SessionMonitorView.fxml"/>
             </VBox>
+            </ScrollPane>
         </HBox>
     </center>
 </BorderPane>
