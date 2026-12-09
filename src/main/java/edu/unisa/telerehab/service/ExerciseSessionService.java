@@ -18,7 +18,7 @@ import java.util.List;
  */
 public class ExerciseSessionService {
 
-    /** Default simulation seed (the seed selection is covered by US1.21). */
+    /** Default simulation seed: gives a nominal (non-perturbed) session and reproducible telemetry. */
     public static final long DEFAULT_SEED = 42L;
 
     private final long seed;
@@ -27,6 +27,12 @@ public class ExerciseSessionService {
 
     /** Telemetry simulator of the current session (null when the simulation is not active). */
     private PatientTelemetrySimulator telemetrySimulator;
+
+    /**
+     * True for a single exercise (the simulation ends with the exercise),
+     * false for a protocol exercise (the simulation continues with the next exercise).
+     */
+    private boolean terminateTelemetryOnCompletion = true;
 
     /** Components notified of every new telemetry sample (e.g. the Session Monitor). */
     private final List<TelemetryListener> telemetryListeners = new ArrayList<>();
@@ -40,7 +46,7 @@ public class ExerciseSessionService {
 
     /**
      * Creates a session service using the given simulation seed.
-     * The same seed always produces the same telemetry.
+     * The same seed always produces the same telemetry (used by tests).
      *
      * @param seed the seed used by the telemetry simulator
      */
@@ -50,7 +56,9 @@ public class ExerciseSessionService {
 
     /**
      * Creates and starts a new session for the selected exercise and patient profile,
-     * and activates the telemetry simulation with the selected profile.
+     * and activates a new telemetry simulation with the selected profile.
+     * Used for the execution of a single exercise: the simulation is
+     * terminated when the exercise is completed.
      *
      * @param exercise       the rehabilitation exercise to execute
      * @param patientProfile the simulated patient profile
@@ -62,6 +70,59 @@ public class ExerciseSessionService {
     public ExerciseSession startExercise(RehabilitationExercise exercise,
                                          ClinicalProfileType patientProfile) {
 
+        ExerciseSession session = createAndStartSession(exercise, patientProfile);
+
+        //A single exercise always starts a new simulation
+        telemetrySimulator = new PatientTelemetrySimulator(patientProfile, seed);
+        terminateTelemetryOnCompletion = true;
+
+        return activateSession(session);
+    }
+
+    /**
+     * Creates and starts a new session for an exercise of a therapy protocol.
+     * The telemetry simulation started by the previous exercise of the protocol
+     * is reused, so the patient's physiological state (heart rate, SpO2, fatigue)
+     * continues from one exercise to the next. A new simulation is created only
+     * for the first exercise of the protocol.
+     *
+     * <p>The simulation is not terminated when the exercise is completed:
+     * the protocol must call {@link #terminateTelemetry()} when it is completed or stopped.</p>
+     *
+     * @param exercise       the protocol exercise to execute
+     * @param patientProfile the target patient profile of the protocol
+     * @return the started exercise session
+     * @throws IllegalArgumentException if the exercise is null or invalid,
+     *                                  or if no patient profile is selected
+     * @throws IllegalStateException    if another session is still active, or if the
+     *                                  active simulation uses a different patient profile
+     */
+    public ExerciseSession startProtocolExercise(RehabilitationExercise exercise,
+                                                 ClinicalProfileType patientProfile) {
+
+        ExerciseSession session = createAndStartSession(exercise, patientProfile);
+
+        //The protocol keeps the same patient profile for all its exercises
+        if (isTelemetryActive() && telemetrySimulator.getProfileType() != patientProfile) {
+            throw new IllegalStateException(
+                    "The active telemetry simulation uses a different patient profile.");
+        }
+
+        //Reuse the simulation of the protocol, or create it for the first exercise
+        if (!isTelemetryActive()) {
+            telemetrySimulator = new PatientTelemetrySimulator(patientProfile, seed);
+        }
+        terminateTelemetryOnCompletion = false;
+
+        return activateSession(session);
+    }
+
+    /**
+     * Validates the request, creates the session and starts it.
+     */
+    private ExerciseSession createAndStartSession(RehabilitationExercise exercise,
+                                                  ClinicalProfileType patientProfile) {
+
         //Prevent two sessions from running at the same time
         if (hasActiveSession()) {
             throw new IllegalStateException("Another exercise session is already active.");
@@ -70,14 +131,17 @@ public class ExerciseSessionService {
         //Create the session (validates exercise and profile) and start it
         ExerciseSession session = new ExerciseSession(exercise, patientProfile);
         session.start();
+        return session;
+    }
 
-        //Activate the telemetry simulation with the selected patient profile
-        telemetrySimulator = new PatientTelemetrySimulator(patientProfile, seed);
+    /**
+     * Makes the started session the current one and publishes its initial telemetry.
+     */
+    private ExerciseSession activateSession(ExerciseSession session) {
         session.updateTelemetry(telemetrySimulator.getCurrentSample());
-
         currentSession = session;
 
-        //Publish the initial telemetry (patient baselines)
+        //Publish the initial telemetry (baselines, or the last values of the previous exercise)
         notifyTelemetryListeners(session.getLatestTelemetry());
         return session;
     }
@@ -111,8 +175,9 @@ public class ExerciseSessionService {
         //Make the new telemetry available to the Session Monitor
         notifyTelemetryListeners(sample);
 
-        //Stop the simulation once the exercise is completed
-        if (currentSession.isCompleted()) {
+        //Stop the simulation once a single exercise is completed
+        //(in a protocol it continues with the next exercise)
+        if (currentSession.isCompleted() && terminateTelemetryOnCompletion) {
             terminateTelemetry();
         }
         return sample;
@@ -133,10 +198,11 @@ public class ExerciseSessionService {
      * no further telemetry is generated or published.
      * The last sample remains available through {@link #getCurrentTelemetry()}.
      *
-     * <p>Called when the exercise is completed; it must also be called
-     * when the session is stopped (US1.17).</p>
+     * <p>Called automatically when a single exercise is completed. It must be called
+     * when a protocol is completed (US1.18) and when a session or protocol is
+     * stopped (US1.17). Calling it when no simulation is active has no effect.</p>
      */
-    private void terminateTelemetry() {
+    public void terminateTelemetry() {
         telemetrySimulator = null;
     }
 
