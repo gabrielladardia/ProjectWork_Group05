@@ -17,7 +17,10 @@ public enum ClinicalProfileType {
     FRAGILE_ELDERLY(new FragileElderlyProfile()),
 
     /** Pulmonary patient prone to exertional desaturation (SpO2 drop) and dyspnea. */
-    PULMONARY_COPD(new PulmonaryCopdProfile());
+    PULMONARY_COPD(new PulmonaryCopdProfile()),
+
+    /** Hypertensive patient: elevated resting HR, exaggerated HR rise under load, slow recovery. */
+    HYPERTENSIVE(new HypertensiveProfile());
 
     private final PatientProfile profile;
 
