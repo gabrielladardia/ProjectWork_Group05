@@ -44,10 +44,7 @@ public class ProtocolSessionService {
     public void advanceSession(int deltaSeconds) {
 
         //Check that the protocol is running
-        if (currentSession == null ||
-                currentSession.getState() != SessionState.RUNNING) {
-            throw new IllegalStateException("The protocol is not running.");
-        }
+        ensureSessionState(SessionState.RUNNING);
 
         //Advance the current exercise
         exerciseSessionService.advanceSession(deltaSeconds);
@@ -67,6 +64,48 @@ public class ProtocolSessionService {
             }
         }
     }
+    
+    /**
+     * Pauses the current protocol and its running exercise,
+     * preserving execution progress and telemetry simulation state.
+     *
+     * @throws IllegalStateException if the protocol or its
+     *                               current exercise is not running
+     */
+    public void pauseSession() {
+        ensureSessionState(SessionState.RUNNING);
+        exerciseSessionService.pauseSession();
+        currentSession.pause();
+    }    
+
+    /**
+     * Resumes the current protocol and its paused exercise,
+     * preserving execution progress and telemetry simulation state.
+     *
+     * @throws IllegalStateException if the protocol or its
+     *                               current exercise is not paused
+     */
+    public void resumeSession() {
+        ensureSessionState(SessionState.PAUSED);
+        exerciseSessionService.resumeSession();
+        currentSession.resume();
+    }
+
+    /**
+     * Stops the current protocol and its active exercise,
+     * terminating the associated telemetry simulation.
+     *
+     * @throws IllegalStateException if no protocol session
+     *                               or exercise session is active
+     */
+    public void stopSession() {
+        if (!hasActiveSession()) {
+            throw new IllegalStateException("No active protocol session.");
+        }
+
+        exerciseSessionService.stopSession();
+        currentSession.stop();
+    }
 
     public ProtocolSession getCurrentSession() {
         return currentSession;
@@ -80,4 +119,20 @@ public class ProtocolSessionService {
 
         exerciseSessionService.startProtocolExercise(session.getCurrentExercise().toRehabilitationExercise(),session.getTargetPatientProfile());
     }
+
+    /**
+     * Ensures that the current protocol session is in the required state.
+     *
+     * @param requiredState the required session state
+     * @throws IllegalStateException if the protocol session does not exist
+     *                               or is not in the required state
+     */
+    private void ensureSessionState(SessionState requiredState) {
+        if (currentSession == null ||
+                currentSession.getState() != requiredState) {
+            throw new IllegalStateException(
+                    "The protocol is not " + requiredState.name().toLowerCase() + ".");
+        }
+    }
+
 }

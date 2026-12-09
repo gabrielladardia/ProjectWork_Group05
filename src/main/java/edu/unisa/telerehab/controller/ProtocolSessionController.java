@@ -39,6 +39,11 @@ public class ProtocolSessionController {
     //Components used to select and start the protocol
     @FXML private ListView<TherapyProtocol> protocolListView;
     @FXML private Button startButton;
+    
+    //Components used to control session execution
+    @FXML private Button pauseButton;
+    @FXML private Button resumeButton;
+    @FXML private Button stopButton;
 
     //Components used to display the session progress
     @FXML private Label sessionProtocolLabel;
@@ -177,7 +182,6 @@ public class ProtocolSessionController {
             exerciseComboBox.getSelectionModel().clearSelection();
             positionComboBox.getItems().clear();
 
-            setControlsDisabled(true);
             updateSessionView(session);
 
             timeline.play();
@@ -189,6 +193,63 @@ public class ProtocolSessionController {
             showWarning(e.getMessage());
         }
     }
+    
+    /**
+     * Pauses the current protocol session and its timer.
+     */
+    @FXML
+    private void onPauseProtocol() {
+
+        try {
+            protocolSessionService.pauseSession();
+            timeline.pause();
+
+            ProtocolSession session = protocolSessionService.getCurrentSession();
+            updateSessionView(session);
+
+        } catch (IllegalStateException e) {
+            showWarning(e.getMessage());
+        }
+    }    
+
+    /**
+     * Resumes the current protocol session and its timer.
+     */
+    @FXML
+    private void onResumeProtocol() {
+
+        try {
+            protocolSessionService.resumeSession();
+            timeline.play();
+
+            ProtocolSession session = protocolSessionService.getCurrentSession();
+            updateSessionView(session);
+
+        } catch (IllegalStateException e) {
+            showWarning(e.getMessage());
+        }
+    }
+
+    /**
+     * Stops the current protocol session and its timer.
+     */
+    @FXML
+    private void onStopProtocol() {
+
+        try {
+            protocolSessionService.stopSession();
+            timeline.stop();
+
+            exerciseSessionService.removeTelemetryListener(
+                    sessionMonitorController);
+
+            ProtocolSession session = protocolSessionService.getCurrentSession();
+            updateSessionView(session);
+
+        } catch (IllegalStateException e) {
+            showWarning(e.getMessage());
+        }
+    }    
 
     /**
      * Advances the protocol and updates the view.
@@ -206,8 +267,6 @@ public class ProtocolSessionController {
             timeline.stop();
 
             exerciseSessionService.removeTelemetryListener(sessionMonitorController);
-
-            setControlsDisabled(false);
 
             showInformation("Protocol completed.");
         }
@@ -247,6 +306,8 @@ public class ProtocolSessionController {
         } else {
             positionComboBox.getItems().clear();
         }
+        
+        updateControls(session.getState());
     }
 
     /**
@@ -317,13 +378,24 @@ public class ProtocolSessionController {
     }
 
     /**
-     * Prevents changing the selected protocol during execution.
+     * Updates the availability of session controls
+     * according to the current protocol state.
+     *
+     * @param state the current protocol state
      */
-    private void setControlsDisabled(boolean disabled) {
+    private void updateControls(SessionState state) {
 
-        protocolListView.setDisable(disabled);
-        startButton.setDisable(disabled);
-    }
+        boolean running = state == SessionState.RUNNING;
+        boolean paused = state == SessionState.PAUSED;
+        boolean active = running || paused;
+
+        protocolListView.setDisable(active);
+        startButton.setDisable(active);
+
+        pauseButton.setDisable(!running);
+        resumeButton.setDisable(!paused);
+        stopButton.setDisable(!active);
+    }    
 
     /**
      * Enables or disables the exercise addition controls.

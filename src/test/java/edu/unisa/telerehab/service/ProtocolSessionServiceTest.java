@@ -141,4 +141,102 @@ public class ProtocolSessionServiceTest {
         assertEquals(3, session.getCompletedExerciseCount());
         assertEquals(2, protocol.getExercises().size());
     }
+    
+    // ---------- Pause ----------
+
+    //Checks that pausing a protocol preserves exercise progress and telemetry
+    @Test
+    void testPauseProtocol() {
+
+        ProtocolSession session = service.startProtocol(createProtocol());
+        ExerciseSession exercise = exerciseService.getCurrentSession();
+
+        service.advanceSession(10);
+        TelemetrySample lastSample = exerciseService.getCurrentTelemetry();
+
+        service.pauseSession();
+
+        assertEquals(SessionState.PAUSED, session.getState());
+        assertEquals(SessionState.PAUSED, exercise.getState());
+        assertEquals(0, session.getCurrentExerciseIndex());
+        assertEquals(0, session.getCompletedExerciseCount());
+        assertEquals(10, exercise.getElapsedSeconds());
+        assertTrue(exerciseService.isTelemetryActive());
+
+        assertThrows(IllegalStateException.class,
+                () -> service.advanceSession(1));
+
+        assertSame(lastSample, exerciseService.getCurrentTelemetry());
+        assertEquals(10, exercise.getElapsedSeconds());
+    }
+    
+    // ---------- Resume ----------
+
+    //Checks that resuming a protocol restores synchronized execution
+    @Test
+    void testResumeProtocol() {
+
+        ProtocolSession session = service.startProtocol(createProtocol());
+        ExerciseSession exercise = exerciseService.getCurrentSession();
+
+        service.advanceSession(10);
+        service.pauseSession();
+
+        TelemetrySample lastSample = exerciseService.getCurrentTelemetry();
+
+        service.resumeSession();
+
+        assertEquals(SessionState.RUNNING, session.getState());
+        assertEquals(SessionState.RUNNING, exercise.getState());
+        assertSame(exercise, exerciseService.getCurrentSession());
+        assertEquals(0, session.getCurrentExerciseIndex());
+        assertEquals(10, exercise.getElapsedSeconds());
+        assertSame(lastSample, exerciseService.getCurrentTelemetry());
+
+        service.advanceSession(5);
+
+        assertEquals(15, exercise.getElapsedSeconds());
+        assertEquals(15, exerciseService.getCurrentTelemetry().getElapsedSeconds());
+    }
+
+    // ---------- Stop ----------
+
+    //Checks that stopping a protocol terminates execution and telemetry
+    @Test
+    void testStopProtocol() {
+
+        ProtocolSession session = service.startProtocol(createProtocol());
+        ExerciseSession exercise = exerciseService.getCurrentSession();
+
+        service.advanceSession(10);
+        service.stopSession();
+
+        assertEquals(SessionState.STOPPED, session.getState());
+        assertEquals(SessionState.STOPPED, exercise.getState());
+        assertFalse(service.hasActiveSession());
+        assertFalse(exerciseService.hasActiveSession());
+        assertFalse(exerciseService.isTelemetryActive());
+
+        assertThrows(IllegalStateException.class,
+                () -> service.advanceSession(30));
+
+        assertEquals(0, session.getCurrentExerciseIndex());
+        assertSame(exercise, exerciseService.getCurrentSession());
+    }
+
+    //Checks that a paused protocol can be stopped
+    @Test
+    void testStopPausedProtocol() {
+
+        ProtocolSession session = service.startProtocol(createProtocol());
+        ExerciseSession exercise = exerciseService.getCurrentSession();
+
+        service.pauseSession();
+        service.stopSession();
+
+        assertEquals(SessionState.STOPPED, session.getState());
+        assertEquals(SessionState.STOPPED, exercise.getState());
+        assertFalse(exerciseService.isTelemetryActive());
+    }
+
 }

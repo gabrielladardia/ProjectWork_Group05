@@ -60,7 +60,25 @@
                 <Button fx:id="startButton"
                         text="Start exercise"
                         onAction="#onStartExercise"/>
+                
+                <!-- Session execution controls -->
+                <HBox spacing="8.0">
+                    <Button fx:id="pauseButton"
+                            text="Pause"
+                            onAction="#onPauseExercise"
+                            disable="true"/>
 
+                    <Button fx:id="resumeButton"
+                            text="Resume"
+                            onAction="#onResumeExercise"
+                            disable="true"/>
+
+                    <Button fx:id="stopButton"
+                            text="Stop"
+                            onAction="#onStopExercise"
+                            disable="true"/>
+                </HBox>
+                
                 <Label text="Session"
                        style="-fx-font-weight: bold;"/>
                 <Label fx:id="sessionExerciseLabel" text="Exercise: -"/>
