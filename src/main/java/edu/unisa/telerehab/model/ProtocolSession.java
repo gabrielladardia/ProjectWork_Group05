@@ -58,6 +58,45 @@ public class ProtocolSession {
         
     }
     
+    /**
+     * Pauses the protocol execution without losing its progress.
+     *
+     * @throws IllegalStateException if the session is not running
+     */
+    public void pause() {
+        if (state != SessionState.RUNNING) {
+            throw new IllegalStateException("The session is not running.");
+        }
+
+        state = SessionState.PAUSED;
+    }
+    
+    /**
+     * Resumes a paused protocol execution from its current progress.
+     *
+     * @throws IllegalStateException if the session is not paused
+     */
+    public void resume() {
+        if (state != SessionState.PAUSED) {
+            throw new IllegalStateException("The session is not paused.");
+        }
+
+        state = SessionState.RUNNING;
+    }
+
+    /**
+     * Stops an active protocol execution while preserving its progress.
+     *
+     * @throws IllegalStateException if the session is neither running nor paused
+     */
+    public void stop() {
+        if (state != SessionState.RUNNING && state != SessionState.PAUSED) {
+            throw new IllegalStateException("The session is not active.");
+        }
+
+        state = SessionState.STOPPED;
+    }
+
     public void completeCurrentExercise() {
 
         //Allow exercise completion only while running
