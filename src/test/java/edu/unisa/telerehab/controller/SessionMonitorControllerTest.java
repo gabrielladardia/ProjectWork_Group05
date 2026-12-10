@@ -22,6 +22,9 @@ import edu.unisa.telerehab.model.RehabilitationExercise;
 import edu.unisa.telerehab.model.IntensityLevel;
 import edu.unisa.telerehab.service.ExerciseSessionService;
 import java.util.Locale;
+import edu.unisa.telerehab.model.TherapyProtocol;
+import edu.unisa.telerehab.model.ProtocolExercise;
+import edu.unisa.telerehab.service.ProtocolSessionService;
 /**
  * 
  * Tests the visualization and update of physiological
@@ -167,6 +170,99 @@ class SessionMonitorControllerTest {
            assertSampleDisplayed(loader, updatedSample);
        });
    }
+
+    //Verifies telemetry updates during protocol execution
+    @Test
+    void testMonitorDuringProtocolExecution() throws Exception {
+
+        runWithMonitor(loader -> {
+
+            SessionMonitorController controller = loader.getController();
+            ExerciseSessionService exerciseService = new ExerciseSessionService();
+            ProtocolSessionService protocolService = new ProtocolSessionService(exerciseService);
+
+            exerciseService.addTelemetryListener(controller);
+
+            protocolService.startProtocol(createProtocol());
+            assertSampleDisplayed(loader, exerciseService.getCurrentTelemetry());
+
+            protocolService.advanceSession(5);
+            assertSampleDisplayed(loader, exerciseService.getCurrentTelemetry());
+
+            protocolService.advanceSession(25);
+
+            assertEquals("Squat", exerciseService.getCurrentSession().getExercise().getName());
+            assertSampleDisplayed(loader, exerciseService.getCurrentTelemetry());
+
+            protocolService.advanceSession(5);
+
+            assertEquals(35, exerciseService.getCurrentTelemetry().getElapsedSeconds());
+            assertSampleDisplayed(loader, exerciseService.getCurrentTelemetry());
+        });
+    }
+
+    //Verifies monitor continuity after skipping an exercise
+    @Test
+    void testMonitorAfterExerciseSkip() throws Exception {
+
+        runWithMonitor(loader -> {
+
+            SessionMonitorController controller = loader.getController();
+            ExerciseSessionService exerciseService = new ExerciseSessionService();
+            ProtocolSessionService protocolService = new ProtocolSessionService(exerciseService);
+
+            exerciseService.addTelemetryListener(controller);
+
+            protocolService.startProtocol(createProtocol());
+            protocolService.advanceSession(5);
+
+            TelemetrySample beforeSkip = exerciseService.getCurrentTelemetry();
+            assertSampleDisplayed(loader, beforeSkip);
+
+            protocolService.skipCurrentExercise();
+
+            assertSampleDisplayed(loader, beforeSkip);
+            assertEquals("Squat", exerciseService.getCurrentSession().getExercise().getName());
+
+            protocolService.advanceSession(1);
+
+            assertEquals(6, exerciseService.getCurrentTelemetry().getElapsedSeconds());
+            assertSampleDisplayed(loader, exerciseService.getCurrentTelemetry());
+        });
+    }
+
+    //Verifies monitor continuity after removing an upcoming exercise
+    @Test
+    void testMonitorAfterExerciseRemoval() throws Exception {
+
+        runWithMonitor(loader -> {
+
+            SessionMonitorController controller = loader.getController();
+            ExerciseSessionService exerciseService = new ExerciseSessionService();
+            ProtocolSessionService protocolService = new ProtocolSessionService(exerciseService);
+
+            exerciseService.addTelemetryListener(controller);
+
+            protocolService.startProtocol(createProtocol());
+            protocolService.advanceSession(5);
+
+            TelemetrySample beforeRemoval = exerciseService.getCurrentTelemetry();
+
+            protocolService.removeUpcomingExercise(1);
+
+            assertSampleDisplayed(loader, beforeRemoval);
+
+            protocolService.advanceSession(25);
+
+            assertEquals("Walking", exerciseService.getCurrentSession().getExercise().getName());
+            assertSampleDisplayed(loader, exerciseService.getCurrentTelemetry());
+
+            protocolService.advanceSession(1);
+
+            assertEquals(31, exerciseService.getCurrentTelemetry().getElapsedSeconds());
+            assertSampleDisplayed(loader, exerciseService.getCurrentTelemetry());
+        });
+    }
     /**
      * Loads a new Session Monitor and executes the test
      * on the JavaFX Application Thread.
@@ -246,4 +342,15 @@ class SessionMonitorControllerTest {
                String.format(Locale.US, "%d / 10",
                        sample.getPainScore()));
    }
+    private TherapyProtocol createProtocol() {
+
+        TherapyProtocol protocol = new TherapyProtocol("Cardiac Rehabilitation", ClinicalProfileType.CARDIAC_REHAB);
+
+        protocol.addExercise(new ProtocolExercise(new RehabilitationExercise("Knee Extension", "Knee", 30, null, IntensityLevel.MEDIUM, 120)));
+        protocol.addExercise(new ProtocolExercise(new RehabilitationExercise("Squat", "Leg", 40, null, IntensityLevel.HIGH, 130)));
+        protocol.addExercise(new ProtocolExercise(new RehabilitationExercise("Walking", "Leg", 60, null, IntensityLevel.LOW, 110)));
+
+        return protocol;
+    }
+
    }

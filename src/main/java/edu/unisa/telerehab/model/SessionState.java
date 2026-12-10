@@ -16,5 +16,7 @@ public enum SessionState {
     /** The execution has been interrupted before completion. */
     STOPPED,
     /** The configured duration or target repetitions have been reached. */
-    COMPLETED
+    COMPLETED,
+    /** The exercise has been skipped before completion. */
+    SKIPPED
 }

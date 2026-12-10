@@ -37,6 +37,7 @@ public class ExerciseSessionController {
     @FXML private Button pauseButton;
     @FXML private Button resumeButton;
     @FXML private Button stopButton;
+    @FXML private Button skipButton;
 
     //Components used to display the session progress
     @FXML private Label sessionExerciseLabel;
@@ -188,7 +189,26 @@ public class ExerciseSessionController {
             showWarning(e.getMessage());
         }
     }    
+    /**
+     * Skips the current exercise and stops its timer.
+     */
+    @FXML
+    private void onSkipExercise() {
 
+        try {
+            sessionService.skipExercise();
+            timeline.stop();
+            sessionService.removeTelemetryListener(sessionMonitorController);
+
+            ExerciseSession session = sessionService.getCurrentSession();
+            updateSessionView(session);
+
+            showInformation("Exercise skipped.");
+
+        } catch (IllegalStateException e) {
+            showWarning(e.getMessage());
+        }
+    }
     /**
      * Advances the running session and updates the view.
      * Stops the timer when the exercise is completed.
@@ -241,6 +261,7 @@ public class ExerciseSessionController {
         pauseButton.setDisable(!running);
         resumeButton.setDisable(!paused);
         stopButton.setDisable(!active);
+        skipButton.setDisable(!running);
     }
 
     private void showWarning(String message) {

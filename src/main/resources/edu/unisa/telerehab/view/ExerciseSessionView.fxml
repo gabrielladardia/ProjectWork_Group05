@@ -77,6 +77,10 @@
                             text="Stop"
                             onAction="#onStopExercise"
                             disable="true"/>
+                    <Button fx:id="skipButton"
+                            text="Skip exercise"
+                            onAction="#onSkipExercise"
+                            disable="true"/>
                 </HBox>
                 
                 <Label text="Session"
