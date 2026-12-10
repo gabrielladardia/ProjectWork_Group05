@@ -75,6 +75,10 @@
                                 text="Stop"
                                 onAction="#onStopProtocol"
                                 disable="true"/>
+                        <Button fx:id="skipButton" 
+                                text="Skip exercise"
+                                onAction="#onSkipExercise" 
+                                disable="true"/>
                     </HBox>
 
                     <Label text="Session"
@@ -105,6 +109,11 @@
 
                     <ListView fx:id="upcomingExercisesListView"
                               prefHeight="140.0"/>
+                    
+                    <Button fx:id="removeExerciseButton" 
+                            text="Remove selected exercise" 
+                            onAction="#onRemoveUpcomingExercise" 
+                            disable="true"/>
 
                     <!-- Add upcoming exercises -->
                     <Label text="Add upcoming exercise"
