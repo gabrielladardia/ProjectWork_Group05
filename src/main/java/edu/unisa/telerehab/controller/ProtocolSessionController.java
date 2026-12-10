@@ -44,6 +44,8 @@ public class ProtocolSessionController {
     @FXML private Button pauseButton;
     @FXML private Button resumeButton;
     @FXML private Button stopButton;
+    @FXML private Button skipButton;
+    @FXML private Button removeExerciseButton;
 
     //Components used to display the session progress
     @FXML private Label sessionProtocolLabel;
@@ -250,7 +252,62 @@ public class ProtocolSessionController {
             showWarning(e.getMessage());
         }
     }    
+    /**
+     * Skips the current exercise and updates protocol progress.
+     */
+    @FXML
+    private void onSkipExercise() {
 
+        try {
+            protocolSessionService.skipCurrentExercise();
+
+            ProtocolSession session = protocolSessionService.getCurrentSession();
+            updateSessionView(session);
+
+            if (session.getState() == SessionState.COMPLETED) {
+                timeline.stop();
+                exerciseSessionService.removeTelemetryListener(sessionMonitorController);
+                showInformation("Protocol completed.");
+            } else {
+                timeline.playFromStart();
+            }
+
+        } catch (IllegalStateException e) {
+            showWarning(e.getMessage());
+        }
+    }
+
+    /**
+     * Removes the selected upcoming exercise.
+     */
+    @FXML
+    private void onRemoveUpcomingExercise() {
+
+        ProtocolSession session = protocolSessionService.getCurrentSession();
+        int selectedIndex = upcomingExercisesListView.getSelectionModel().getSelectedIndex();
+
+        if (session == null || session.getState() != SessionState.RUNNING) {
+            showWarning("The protocol is not running.");
+            return;
+        }
+
+        if (selectedIndex < 0) {
+            showWarning("Please select an upcoming exercise.");
+            return;
+        }
+
+        try {
+            int removalIndex = session.getCurrentExerciseIndex() + 1 + selectedIndex;
+
+            protocolSessionService.removeUpcomingExercise(removalIndex);
+            updateSessionView(session);
+
+            upcomingExercisesListView.getSelectionModel().clearSelection();
+
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            showWarning(e.getMessage());
+        }
+    }
     /**
      * Advances the protocol and updates the view.
      */
@@ -395,6 +452,9 @@ public class ProtocolSessionController {
         pauseButton.setDisable(!running);
         resumeButton.setDisable(!paused);
         stopButton.setDisable(!active);
+        skipButton.setDisable(!running);
+        removeExerciseButton.setDisable(!running
+                || upcomingExercisesListView.getItems().isEmpty());
     }    
 
     /**
