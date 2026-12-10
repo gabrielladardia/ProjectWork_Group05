@@ -1,8 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
-
 package edu.unisa.telerehab.service;
 
 import edu.unisa.telerehab.model.ProtocolSession;
@@ -11,7 +6,8 @@ import edu.unisa.telerehab.model.SessionState;
 import edu.unisa.telerehab.model.ExerciseSession;
 
 /**
- * Coordinates the execution of therapy protocols
+ * Coordinates the execution of therapy protocols.
+ *
  * @author alisiaromano
  */
 public class ProtocolSessionService {
@@ -43,78 +39,92 @@ public class ProtocolSessionService {
 
     public void advanceSession(int deltaSeconds) {
 
-        //Check that the protocol is running
-        if (currentSession == null
-                || currentSession.getState() != SessionState.RUNNING) {
-            throw new IllegalStateException("The protocol is not running.");
-        }
+        ensureSessionState(SessionState.RUNNING);
 
-        //Advance the current exercise
         exerciseSessionService.advanceSession(deltaSeconds);
 
         ExerciseSession exerciseSession = exerciseSessionService.getCurrentSession();
 
         if (exerciseSession.isCompleted()) {
-
             currentSession.completeCurrentExercise();
-
             continueProtocol();
         }
     }
+
     /**
-     * Skips the running exercise and continues the protocol, preserving the
-     * physiological simulation state.
-     *
-     * @throws IllegalStateException if the protocol is not running
+     * Pauses the protocol and its current exercise.
+     */
+    public void pauseSession() {
+
+        ensureSessionState(SessionState.RUNNING);
+        exerciseSessionService.pauseSession();
+        currentSession.pause();
+    }
+
+    /**
+     * Resumes the protocol and its current exercise.
+     */
+    public void resumeSession() {
+
+        ensureSessionState(SessionState.PAUSED);
+        exerciseSessionService.resumeSession();
+        currentSession.resume();
+    }
+
+    /**
+     * Stops the protocol and terminates telemetry simulation.
+     */
+    public void stopSession() {
+
+        if (!hasActiveSession()) {
+            throw new IllegalStateException("No active protocol session.");
+        }
+
+        exerciseSessionService.stopSession();
+        currentSession.stop();
+    }
+
+    /**
+     * Skips the current exercise while preserving telemetry continuity.
      */
     public void skipCurrentExercise() {
 
-        if (currentSession == null
-                || currentSession.getState() != SessionState.RUNNING) {
+        ensureSessionState(SessionState.RUNNING);
 
-            throw new IllegalStateException(
-                    "The protocol is not running.");
-        }
-
-        //Interrupt the current exercise
+        //Interrupt the current exercise without terminating telemetry
         exerciseSessionService.interruptCurrentProtocolExercise();
 
-        //Update protocol progress without counting a completion
+        //Advance without counting the exercise as completed
         currentSession.skipCurrentExercise();
 
-        //Start the next exercise or terminate the simulation
         continueProtocol();
     }
+
     /**
-    * Continues protocol execution or terminates telemetry when no exercises
-     * remain.
+     * Removes an upcoming exercise from the running protocol.
+     *
+     * @param position the index of the exercise to remove
+     */
+    public void removeUpcomingExercise(int position) {
+
+        ensureSessionState(SessionState.RUNNING);
+
+        currentSession.removeUpcomingExercise(position);
+    }
+
+    /**
+     * Continues protocol execution or terminates telemetry
+     * when no exercises remain.
      */
     private void continueProtocol() {
 
         if (currentSession.getState() == SessionState.RUNNING) {
-
             startCurrentExercise(currentSession);
-
         } else {
-
             exerciseSessionService.terminateTelemetry();
         }
     }
-    /**
-    * Removes an upcoming exercise from the running protocol.
-     *
-     * @param position the index of the exercise to remove
-     * @throws IllegalStateException if the protocol is not running
-     * @throws IllegalArgumentException if the position is invalid
-     */
-    public void removeUpcomingExercise(int position) {
 
-        if (currentSession == null || currentSession.getState() != SessionState.RUNNING) {
-            throw new IllegalStateException("The protocol is not running.");
-        }
-
-        currentSession.removeUpcomingExercise(position);
-    }
     public ProtocolSession getCurrentSession() {
         return currentSession;
     }
@@ -124,7 +134,18 @@ public class ProtocolSessionService {
     }
 
     private void startCurrentExercise(ProtocolSession session) {
+        exerciseSessionService.startProtocolExercise(session.getCurrentExercise().toRehabilitationExercise(), session.getTargetPatientProfile());
+    }
 
-        exerciseSessionService.startProtocolExercise(session.getCurrentExercise().toRehabilitationExercise(),session.getTargetPatientProfile());
+    /**
+     * Ensures that the current protocol is in the required state.
+     *
+     * @param requiredState the required session state
+     */
+    private void ensureSessionState(SessionState requiredState) {
+
+        if (currentSession == null || currentSession.getState() != requiredState) {
+            throw new IllegalStateException("The protocol is not " + requiredState.name().toLowerCase() + ".");
+        }
     }
 }

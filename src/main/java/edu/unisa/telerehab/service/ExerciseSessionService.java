@@ -158,9 +158,7 @@ public class ExerciseSessionService {
      * @throws IllegalStateException if no session is running
      */
     public TelemetrySample advanceSession(int deltaSeconds) {
-        if (currentSession == null) {
-            throw new IllegalStateException("No exercise session has been started.");
-        }
+        ensureSessionExists();
 
         //Advance the exercise (it may be completed in this step)
         int elapsedBefore = currentSession.getElapsedSeconds();
@@ -182,6 +180,40 @@ public class ExerciseSessionService {
             terminateTelemetry();
         }
         return sample;
+    }
+    
+    /**
+     * Pauses the current exercise session while preserving its progress
+     * and telemetry simulation state.
+     *
+     * @throws IllegalStateException if no session has been started or the session is not running
+     */
+    public void pauseSession() {
+        ensureSessionExists();
+        currentSession.pause();
+    }    
+
+    /**
+     * Resumes the current exercise session while preserving its progress
+     * and telemetry simulation state.
+     *
+     * @throws IllegalStateException if no session has been started or the session is not paused
+     */
+    public void resumeSession() {
+        ensureSessionExists();
+        currentSession.resume();
+    } 
+    
+    /**
+     * Stops the current exercise session while preserving its progress
+     * and terminating the associated telemetry simulation.
+     *
+     * @throws IllegalStateException if no session has been started or the session is not active
+     */
+    public void stopSession() {
+        ensureSessionExists();
+        currentSession.stop();
+        terminateTelemetry();
     }
 
     /**
@@ -296,4 +328,16 @@ public class ExerciseSessionService {
     public boolean hasActiveSession() {
         return currentSession != null && currentSession.isActive();
     }
+    
+    /**
+     * Ensures that an exercise session has been started.
+     * @throws IllegalStateException if no session has been started
+     */
+    private void ensureSessionExists() {
+        if (currentSession == null) {
+            throw new IllegalStateException("No exercise session has been started.");
+        }
+    }
+
+    
 }
