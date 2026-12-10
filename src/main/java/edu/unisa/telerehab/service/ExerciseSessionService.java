@@ -217,6 +217,21 @@ public class ExerciseSessionService {
     }
 
     /**
+     * Skips a standalone exercise and terminates its telemetry simulation.
+     */
+    public void skipExercise() {
+
+        ensureSessionExists();
+
+        if (!terminateTelemetryOnCompletion) {
+            throw new IllegalStateException("The exercise belongs to a protocol.");
+        }
+
+        currentSession.skip();
+        terminateTelemetry();
+    }
+
+     /**
      * Checks whether the telemetry simulation is active.
      * It is active from the start of an exercise until its termination.
      *

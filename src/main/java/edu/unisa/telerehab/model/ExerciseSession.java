@@ -109,6 +109,17 @@ public class ExerciseSession {
 
         state = SessionState.STOPPED;
     }    
+    /**
+     * Skips the running exercise without marking it as completed.
+     */
+    public void skip() {
+
+        if (state != SessionState.RUNNING) {
+            throw new IllegalStateException("The session is not running.");
+        }
+
+        state = SessionState.SKIPPED;
+    }
 
     /**
      * Starts the execution of the exercise.
