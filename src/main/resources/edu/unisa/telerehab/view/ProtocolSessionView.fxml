@@ -8,6 +8,7 @@
 <?import javafx.scene.control.ProgressBar?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
@@ -18,7 +19,8 @@
 <BorderPane prefWidth="900.0" prefHeight="550.0"
             xmlns="http://javafx.com/javafx/21"
             xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="edu.unisa.telerehab.controller.ProtocolSessionController">
+            fx:controller="edu.unisa.telerehab.controller.ProtocolSessionController"
+            style="-fx-background-color: #F4F6F9;">
 
     <!-- Set the internal margins of the view -->
     <padding>
@@ -37,10 +39,18 @@
     </top>
 
     <center>
-        <HBox spacing="20.0">
+        <HBox spacing="12.0" alignment="TOP_LEFT">
 
             <!-- Protocols available for execution -->
-            <VBox spacing="6.0" HBox.hgrow="ALWAYS">
+            <VBox spacing="8.0"
+                  prefWidth="180.0"
+                  minWidth="150.0"
+                  maxWidth="220.0"
+                  style="-fx-background-color: white;
+                         -fx-background-radius: 8;
+                         -fx-border-color: #D0D7DE;
+                         -fx-border-radius: 8;
+                         -fx-padding: 10;">
 
                 <Label text="Select a protocol"
                        style="-fx-font-weight: bold;"/>
@@ -50,17 +60,31 @@
 
             </VBox>
 
-            <ScrollPane fitToWidth="true" prefWidth="460.0">
+            <!-- Session configuration and progress -->
+            <ScrollPane fitToWidth="true"
+                        hbarPolicy="AS_NEEDED"
+                        minWidth="0.0"
+                        prefWidth="340.0"
+                        HBox.hgrow="ALWAYS"
+                        style="-fx-background-color: transparent;
+                               -fx-background: white;
+                               -fx-border-color: #D0D7DE;
+                               -fx-border-radius: 8;
+                               -fx-background-radius: 8;">
 
-                <!-- Session configuration and progress -->
-                <VBox spacing="12.0" prefWidth="460.0">
+                <VBox spacing="10.0"
+                      minWidth="0.0"
+                      style="-fx-background-color: white;
+                             -fx-padding: 12;">
 
-                    <Button fx:id="startButton"
-                            text="Start protocol"
-                            onAction="#onStartProtocol"/>
-                    
                     <!-- Session execution controls -->
-                    <HBox spacing="8.0">
+                    <FlowPane hgap="8.0" vgap="8.0"
+                              prefWrapLength="250.0">
+
+                        <Button fx:id="startButton"
+                                text="Start protocol"
+                                onAction="#onStartProtocol"/>
+
                         <Button fx:id="pauseButton"
                                 text="Pause"
                                 onAction="#onPauseProtocol"
@@ -75,33 +99,40 @@
                                 text="Stop"
                                 onAction="#onStopProtocol"
                                 disable="true"/>
-                        <Button fx:id="skipButton" 
+
+                        <Button fx:id="skipButton"
                                 text="Skip exercise"
-                                onAction="#onSkipExercise" 
+                                onAction="#onSkipExercise"
                                 disable="true"/>
-                    </HBox>
+
+                    </FlowPane>
 
                     <Label text="Session"
                            style="-fx-font-weight: bold;"/>
 
                     <Label fx:id="sessionProtocolLabel"
-                           text="Protocol: -"/>
+                           text="Protocol: -"
+                           wrapText="true"/>
 
                     <Label fx:id="patientProfileLabel"
-                           text="Patient profile: -"/>
+                           text="Patient profile: -"
+                           wrapText="true"/>
 
                     <Label fx:id="currentExerciseLabel"
-                           text="Current exercise: -"/>
+                           text="Current exercise: -"
+                           wrapText="true"/>
 
                     <Label fx:id="sessionStateLabel"
                            text="State: -"/>
 
                     <Label fx:id="progressLabel"
-                           text="Progress: -"/>
+                           text="Progress: -"
+                           wrapText="true"/>
 
                     <ProgressBar fx:id="progressBar"
                                  progress="0.0"
-                                 maxWidth="Infinity"/>
+                                 maxWidth="Infinity"
+                                 style="-fx-accent: #4682B4;"/>
 
                     <!-- Upcoming exercises -->
                     <Label text="Upcoming exercises"
@@ -109,10 +140,10 @@
 
                     <ListView fx:id="upcomingExercisesListView"
                               prefHeight="140.0"/>
-                    
-                    <Button fx:id="removeExerciseButton" 
-                            text="Remove selected exercise" 
-                            onAction="#onRemoveUpcomingExercise" 
+
+                    <Button fx:id="removeExerciseButton"
+                            text="Remove selected exercise"
+                            onAction="#onRemoveUpcomingExercise"
                             disable="true"/>
 
                     <!-- Add upcoming exercises -->
@@ -121,24 +152,32 @@
 
                     <ComboBox fx:id="exerciseComboBox"
                               promptText="Select an exercise"
+                              minWidth="0.0"
                               maxWidth="Infinity"/>
 
                     <Label text="Insertion position"/>
 
                     <ComboBox fx:id="positionComboBox"
+                              minWidth="0.0"
                               maxWidth="Infinity"/>
 
                     <Button fx:id="addExerciseButton"
                             text="Add exercise"
                             onAction="#onAddUpcomingExercise"/>
 
-                    <!-- Reusable physiological session monitor -->
-                    <fx:include fx:id="sessionMonitor"
-                                source="SessionMonitorView.fxml"/>
-
                 </VBox>
 
             </ScrollPane>
+
+            <!-- Reusable physiological session monitor -->
+            <VBox prefWidth="400.0"
+                  minWidth="400.0"
+                  maxWidth="400.0">
+
+                <fx:include fx:id="sessionMonitor"
+                            source="SessionMonitorView.fxml"/>
+
+            </VBox>
 
         </HBox>
     </center>
