@@ -11,6 +11,7 @@
 <?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.control.Tooltip?>
 
 <!-- Allows clinicians to select and execute a therapy protocol
      and follow its progress until completion.
@@ -118,22 +119,70 @@
                            text="Patient profile: -"
                            wrapText="true"/>
 
-                    <Label fx:id="currentExerciseLabel"
-                           text="Current exercise: -"
-                           wrapText="true"/>
-
                     <Label fx:id="sessionStateLabel"
                            text="State: -"/>
 
-                    <Label fx:id="progressLabel"
-                           text="Progress: -"
-                           wrapText="true"/>
+                    <!-- Current exercise countdown -->
+                    <VBox spacing="4.0"
+                          alignment="CENTER"
+                          style="-fx-background-color: #F4F6F9;
+                                 -fx-background-radius: 8;
+                                 -fx-border-color: #D0D7DE;
+                                 -fx-border-radius: 8;
+                                 -fx-padding: 10;">
 
-                    <ProgressBar fx:id="progressBar"
+                    <Label fx:id="currentExerciseLabel"
+                           text="Current exercise: -"
+                           wrapText="true"
+                           style="-fx-font-size: 15px; -fx-font-weight: bold;"/>
+
+                    <Label fx:id="countdownLabel"
+                           text="--:--"
+                           style="-fx-font-size: 30px;
+                                      -fx-font-weight: bold;
+                                      -fx-text-fill: #4682B4;"/>
+
+                    <Label text="Time remaining"
+                           style="-fx-text-fill: #64748B;"/>
+
+                    <ProgressBar fx:id="currentExerciseProgressBar"
                                  progress="0.0"
                                  maxWidth="Infinity"
                                  style="-fx-accent: #4682B4;"/>
 
+                    </VBox>
+
+                    <!-- Overall protocol progress -->
+                    <Label text="Overall protocol progress"
+                           style="-fx-font-weight: bold;"/>
+
+                    <!-- Segmented protocol progress -->
+                    <FlowPane fx:id="protocolProgressPane"
+                              hgap="6.0"
+                              vgap="6.0"
+                              alignment="CENTER_LEFT"/>
+
+                    <!-- Progress legend -->
+                    <FlowPane hgap="10.0" vgap="4.0">
+
+                        <Label text="● Completed"
+                               style="-fx-text-fill: #299764; -fx-font-size: 11px;"/>
+
+                        <Label text="● Skipped"
+                               style="-fx-text-fill: #E49435; -fx-font-size: 11px;"/>
+
+                        <Label text="● Running"
+                               style="-fx-text-fill: #4682B4; -fx-font-size: 11px;"/>
+
+                        <Label text="● Upcoming"
+                               style="-fx-text-fill: #94A3B8; -fx-font-size: 11px;"/>
+
+                    </FlowPane>   
+                                    
+                    <Label fx:id="progressLabel"
+                           text="Progress: -"
+                           wrapText="true"/>
+                    
                     <!-- Upcoming exercises -->
                     <Label text="Upcoming exercises"
                            style="-fx-font-weight: bold;"/>

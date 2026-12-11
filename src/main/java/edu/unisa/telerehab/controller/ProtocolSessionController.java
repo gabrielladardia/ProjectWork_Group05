@@ -26,6 +26,12 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ComboBox;
 import javafx.util.Duration;
+import edu.unisa.telerehab.model.ExerciseSession;
+import java.util.Locale;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.VBox;
+import javafx.geometry.Pos;
+import javafx.scene.control.Tooltip;
 
 /**
  * Manages the execution of a therapy protocol
@@ -53,7 +59,9 @@ public class ProtocolSessionController {
     @FXML private Label currentExerciseLabel;
     @FXML private Label sessionStateLabel;
     @FXML private Label progressLabel;
-    @FXML private ProgressBar progressBar;
+    @FXML private FlowPane protocolProgressPane;
+    @FXML private Label countdownLabel;
+    @FXML private ProgressBar currentExerciseProgressBar;
     @FXML private ListView<ProtocolExercise> upcomingExercisesListView;
 
     //Components used to add upcoming exercises
@@ -346,7 +354,30 @@ public class ProtocolSessionController {
 
         progressLabel.setText("Completed: " + completed + " | Skipped: " + skipped + " | Total: " + total);
 
-        progressBar.setProgress((double) (completed + skipped) / total);
+        //Calculate the current exercise progress
+        double currentProgress = 0.0;
+        ExerciseSession exerciseSession = exerciseSessionService.getCurrentSession();
+
+        if (currentExercise != null && exerciseSession != null) {
+
+            int elapsed = exerciseSession.getElapsedSeconds();
+            int duration = exerciseSession.isDurationBased() ? exerciseSession.getTarget() : exerciseSession.getTarget() * ExerciseSession.SECONDS_PER_REPETITION;
+
+            int remaining = Math.max(0, duration - elapsed);
+
+            countdownLabel.setText(String.format(Locale.US, "%02d:%02d", remaining / 60, remaining % 60));
+
+            currentProgress = Math.min(1.0, (double) elapsed / duration);
+            currentExerciseProgressBar.setProgress(currentProgress);
+
+        } else {
+
+            countdownLabel.setText("00:00");
+            currentExerciseProgressBar.setProgress(session.getState() == SessionState.COMPLETED ? 1.0 : 0.0);
+        }
+
+       //Update segmented protocol progress
+            updateProtocolProgress(session, currentProgress);
 
         //Refresh the list only when the sequence changes
         if (!upcomingExercisesListView.getItems().equals(session.getUpcomingExercises())) {
@@ -482,4 +513,84 @@ public class ProtocolSessionController {
         alert.setContentText(message);
         alert.show();
     }
+    /**
+    * Updates the colored segments representing protocol exercises.
+    */
+   private void updateProtocolProgress(ProtocolSession session, double currentProgress) {
+
+       int currentIndex = session.getCurrentExerciseIndex();
+       var exercises = session.getExercises();
+
+       //Create segments when the sequence size changes
+       if (protocolProgressPane.getChildren().size() != exercises.size()) {
+
+           protocolProgressPane.getChildren().clear();
+
+           for (int i = 0; i < exercises.size(); i++) {
+
+               Label numberLabel = new Label(String.valueOf(i + 1));
+               numberLabel.setTooltip(new Tooltip());
+
+               ProgressBar segmentBar = new ProgressBar(0);
+               segmentBar.setPrefWidth(65);
+
+               Label statusLabel = new Label();
+
+               VBox segment = new VBox(4, numberLabel, segmentBar, statusLabel);
+               segment.setAlignment(Pos.CENTER);
+               segment.setPrefWidth(75);
+
+               protocolProgressPane.getChildren().add(segment);
+           }
+       }
+
+       //Update each segment according to its execution state
+       for (int i = 0; i < exercises.size(); i++) {
+
+           VBox segment = (VBox) protocolProgressPane.getChildren().get(i);
+
+           Label numberLabel = (Label) segment.getChildren().get(0);
+           ProgressBar segmentBar = (ProgressBar) segment.getChildren().get(1);
+           Label statusLabel = (Label) segment.getChildren().get(2);
+
+           String color;
+           String status;
+           double progress;
+
+           if (session.isExerciseSkipped(i)) {
+
+               color = "#E49435";
+               status = "Skipped";
+               progress = 1.0;
+
+           } else if (i < currentIndex) {
+
+               color = "#299764";
+               status = "Completed";
+               progress = 1.0;
+
+           } else if (i == currentIndex) {
+
+               color = "#4682B4";
+               status = session.getState() == SessionState.PAUSED ? "Paused" : session.getState() == SessionState.STOPPED ? "Stopped" : "Running";
+               progress = currentProgress;
+
+           } else {
+
+               color = "#94A3B8";
+               status = "Upcoming";
+               progress = 0.0;
+           }
+
+           numberLabel.getTooltip().setText(exercises.get(i).getName());
+
+           segmentBar.setProgress(progress);
+           segmentBar.setStyle("-fx-accent: " + color + ";");
+
+           statusLabel.setText(status);
+           statusLabel.setStyle("-fx-font-size: 11px; -fx-text-fill: " + color + ";");
+
+           segment.setStyle("-fx-background-color: #F4F6F9; -fx-background-radius: 6; -fx-border-color: " + color + "; -fx-border-radius: 6; -fx-padding: 6;");
+       }
+   }
 }
