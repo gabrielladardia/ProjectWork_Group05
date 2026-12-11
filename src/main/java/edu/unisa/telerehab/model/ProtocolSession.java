@@ -7,11 +7,14 @@ package edu.unisa.telerehab.model;
 import edu.unisa.medsim.ClinicalProfileType;
 import java.util.List;
 import java.util.ArrayList;
+import java.util.Set;
+import java.util.HashSet;
 
 /**
  * Represents an independent protocol execution session.
  * @author alisiaromano
  */
+
 public class ProtocolSession {
     
     private List<ProtocolExercise> exercises;
@@ -19,6 +22,7 @@ public class ProtocolSession {
     private int currentExerciseIndex;
     private SessionState state;
     private int completedExercises;
+    private final Set<Integer> skippedExerciseIndexes = new HashSet<>();
     
     public ProtocolSession(TherapyProtocol protocol) {
 
@@ -95,27 +99,7 @@ public class ProtocolSession {
         }
 
         state = SessionState.STOPPED;
-    }
-    /*
-    public void completeCurrentExercise() {
-
-        //Allow exercise completion only while running
-        if (state != SessionState.RUNNING) {
-            throw new IllegalStateException("The session is not running.");
-        }
-        
-        //Update the number of completed exercises
-        completedExercises++;
-        
-        //Move to the next exercise
-        currentExerciseIndex++;
-
-        //Complete the protocol if no exercises remain
-        if (currentExerciseIndex >= exercises.size()) {
-            this.state = SessionState.COMPLETED;
-        }
-        
-    }  */  
+    }  
             /**
          * Marks the current exercise as completed
          * and advances the protocol execution.
@@ -143,9 +127,10 @@ public class ProtocolSession {
         public void skipCurrentExercise() {
 
             if (state != SessionState.RUNNING) {
-                throw new IllegalStateException(
-                        "The session is not running.");
+                throw new IllegalStateException("The session is not running.");
             }
+
+            skippedExerciseIndexes.add(currentExerciseIndex);
 
             advanceToNextExercise();
         }
@@ -197,7 +182,10 @@ public class ProtocolSession {
     }
     
     public int getSkippedExerciseCount() {
-        return Math.max(0, currentExerciseIndex) - completedExercises;
+        return skippedExerciseIndexes.size();
+    }
+    public boolean isExerciseSkipped(int index) {
+        return skippedExerciseIndexes.contains(index);
     }
     
     public int getTotalExerciseCount() {
