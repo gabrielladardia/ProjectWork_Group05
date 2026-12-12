@@ -25,6 +25,7 @@ import java.util.Locale;
 import edu.unisa.telerehab.model.TherapyProtocol;
 import edu.unisa.telerehab.model.ProtocolExercise;
 import edu.unisa.telerehab.service.ProtocolSessionService;
+import javafx.scene.layout.VBox;
 /**
  * 
  * Tests the visualization and update of physiological
@@ -263,7 +264,65 @@ class SessionMonitorControllerTest {
             assertSampleDisplayed(loader, exerciseService.getCurrentTelemetry());
         });
     }
-    /**
+    @Test
+    void testSafetyAlertInitiallyHidden() throws Exception {
+
+        runWithMonitor(loader -> {
+
+            VBox alertBox = (VBox) loader.getNamespace()
+                    .get("safetyAlertBox");
+
+            assertFalse(alertBox.isVisible());
+            assertFalse(alertBox.isManaged());
+        });
+    }
+    
+    @Test
+    void testShowSafetyAlert() throws Exception {
+
+        runWithMonitor(loader -> {
+
+            SessionMonitorController controller =
+                    loader.getController();
+
+            VBox alertBox = (VBox) loader.getNamespace()
+                    .get("safetyAlertBox");
+
+            String details = "Heart Rate: 142 BPM | Maximum: 120 BPM\n"
+                    + "SpO2: 88% | Minimum: 90%";
+
+            controller.showSafetyAlert(details);
+
+            assertTrue(alertBox.isVisible());
+            assertTrue(alertBox.isManaged());
+
+            assertEquals(details,
+                    getLabelText(loader, "safetyAlertDetailsLabel"));
+        });
+    }
+    @Test
+    void testHideSafetyAlert() throws Exception {
+
+        runWithMonitor(loader -> {
+
+            SessionMonitorController controller =
+                    loader.getController();
+
+            VBox alertBox = (VBox) loader.getNamespace()
+                    .get("safetyAlertBox");
+
+            controller.showSafetyAlert("Heart Rate violation");
+            controller.hideSafetyAlert();
+
+            assertFalse(alertBox.isVisible());
+            assertFalse(alertBox.isManaged());
+
+            assertEquals("",
+                    getLabelText(loader, "safetyAlertDetailsLabel"));
+        });
+    }
+    
+        /**
      * Loads a new Session Monitor and executes the test
      * on the JavaFX Application Thread.
      */
