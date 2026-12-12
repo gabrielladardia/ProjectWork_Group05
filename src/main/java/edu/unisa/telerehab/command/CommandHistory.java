@@ -36,4 +36,43 @@ public class CommandHistory {
         redoStack.clear();
         
     }
+
+    /**
+     * Undoes the most recent available command.
+     * Transfers it to the redo history after successful execution
+     */
+    
+    public void undo() {
+
+        if (undoStack.isEmpty()) {
+            return;
+        }
+
+        Command command = undoStack.peek();
+        
+        command.undo();
+        undoStack.pop();
+        redoStack.push(command);
+        
+    }
+    
+    /**
+     * Redoes the most recently undone command.
+     * Transfers it to the undo history after successful execution.
+     */
+    
+    public void redo() {
+
+        if (redoStack.isEmpty()) {
+            return;
+        }
+
+        Command command = redoStack.peek();
+        
+        command.redo();
+        redoStack.pop();
+        undoStack.push(command);
+        
+    }
+
 }
