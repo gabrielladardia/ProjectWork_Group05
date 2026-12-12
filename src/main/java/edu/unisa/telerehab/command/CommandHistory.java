@@ -75,4 +75,24 @@ public class CommandHistory {
         
     }
 
+    /**
+     * Checks whether an undoable command is available.
+     * @return true if the undo history is not empty
+     */
+    
+    public boolean canUndo() {
+        return !undoStack.isEmpty();
+        
+    }
+
+    /**
+     * Checks whether a redoable command is available.
+     * @return true if the redo history is not empty
+     */
+    
+    public boolean canRedo() {
+        return !redoStack.isEmpty();
+        
+    }
+
 }
