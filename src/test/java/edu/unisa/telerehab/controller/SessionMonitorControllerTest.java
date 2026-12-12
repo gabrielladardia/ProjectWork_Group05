@@ -321,6 +321,33 @@ class SessionMonitorControllerTest {
                     getLabelText(loader, "safetyAlertDetailsLabel"));
         });
     }
+    @Test
+    void testSafetyAlertPersistsDuringTelemetryUpdate() throws Exception {
+
+        runWithMonitor(loader -> {
+
+            SessionMonitorController controller =
+                    loader.getController();
+
+            VBox alertBox = (VBox) loader.getNamespace()
+                    .get("safetyAlertBox");
+
+            String details = "Heart Rate: 142 BPM | Maximum: 120 BPM";
+
+            controller.showSafetyAlert(details);
+
+            TelemetrySample sample = new TelemetrySample(
+                    10, 95.0, 98.0, 3.25, 2);
+
+            controller.updateTelemetry(sample);
+
+            assertTrue(alertBox.isVisible());
+            assertTrue(alertBox.isManaged());
+
+            assertEquals(details,
+                    getLabelText(loader, "safetyAlertDetailsLabel"));
+        });
+    }
     
         /**
      * Loads a new Session Monitor and executes the test
