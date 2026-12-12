@@ -54,10 +54,32 @@ public class TherapyProtocol {
     }
 
     /**
+     * Inserts an existing protocol exercise at the specified position.
+     *
+     * @param index the insertion position
+     * @param exercise the protocol exercise to insert
+     * @throws IllegalArgumentException if the exercise is null or the index is invalid
+     *         
+     */
+    public void insertExercise(int index, ProtocolExercise exercise) {
+
+        if (exercise == null) {
+            throw new IllegalArgumentException("Invalid protocol exercise.");
+        }
+
+        if (index < 0 || index > exercises.size()) {
+            throw new IllegalArgumentException("Invalid insertion index.");
+        }
+
+        exercises.add(index, exercise);
+    }
+    
+    /**
      * Removes an exercise from the protocol.
      * @param exercise the protocol exercise to remove
      * @return true if the exercise was removed, false otherwise
      */
+    
     public boolean removeExercise(ProtocolExercise exercise) {
         return exercises.remove(exercise);
     }
