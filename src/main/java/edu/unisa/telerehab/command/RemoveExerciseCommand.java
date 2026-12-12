@@ -18,7 +18,8 @@ public class RemoveExerciseCommand {
     private final TherapyProtocol protocol;
     private final ProtocolExercise exercise;
     private int originalIndex;
-
+    private boolean executed = false;
+    
     public RemoveExerciseCommand(TherapyProtocol protocol,
                                  ProtocolExercise exercise) {
         this.protocol = protocol;
@@ -32,7 +33,10 @@ public class RemoveExerciseCommand {
     * is invalid, or the exercise is not found
     */
    public void execute() {
-
+        if (executed) {
+           throw new IllegalStateException(
+                   "Command already executed.");
+       }
        if (protocol == null || !protocol.isValid()) {
            throw new IllegalArgumentException(
                    "Invalid therapy protocol.");
@@ -50,6 +54,35 @@ public class RemoveExerciseCommand {
                    "Exercise not found in the protocol.");
        }
 
-       protocol.removeExercise(exercise);
+        if (!protocol.removeExercise(exercise)) {
+            throw new IllegalStateException(
+                    "Exercise removal failed.");
+        }
+
+        executed = true;
+    }
+   /**
+    * Removes the previously restored exercise again.
+    *
+    * @throws IllegalStateException if redo is not allowed
+    */
+   public void redo() {
+
+       if (executed || originalIndex == -1) {
+           throw new IllegalStateException(
+                   "Redo is not allowed.");
+       }
+
+       if (protocol.getExercises().indexOf(exercise) != originalIndex) {
+           throw new IllegalStateException(
+                   "Exercise is not in its original position.");
+       }
+
+       if (!protocol.removeExercise(exercise)) {
+           throw new IllegalStateException(
+                   "Exercise removal failed.");
+       }
+
+       executed = true;
    }
 }
