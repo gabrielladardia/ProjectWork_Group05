@@ -79,7 +79,42 @@ class RemoveExerciseCommandTest {
         assertEquals(1, protocol.getExercises().size());
         assertSame(first, protocol.getExercises().get(0));
     }
-    
+    @Test
+    void testRedoBeforeExecuteIsRejected() {
+
+        TherapyProtocol protocol = new TherapyProtocol(
+                "Test Protocol", ClinicalProfileType.CARDIAC_REHAB);
+
+        ProtocolExercise exercise = createExercise("Squat");
+        protocol.addExercise(exercise);
+
+        RemoveExerciseCommand command =
+                new RemoveExerciseCommand(protocol, exercise);
+
+        assertThrows(IllegalStateException.class, command::redo);
+
+        assertEquals(1, protocol.getExercises().size());
+        assertSame(exercise, protocol.getExercises().get(0));
+    }
+    @Test
+    void testRedoWithoutUndoIsRejected() {
+
+        TherapyProtocol protocol = new TherapyProtocol(
+                "Test Protocol", ClinicalProfileType.CARDIAC_REHAB);
+
+        ProtocolExercise exercise = createExercise("Squat");
+        protocol.addExercise(exercise);
+
+        RemoveExerciseCommand command =
+                new RemoveExerciseCommand(protocol, exercise);
+
+        command.execute();
+
+        assertThrows(IllegalStateException.class, command::redo);
+
+        assertTrue(protocol.getExercises().isEmpty());
+    }
+
     private ProtocolExercise createExercise(String name) {
 
         return new ProtocolExercise(
