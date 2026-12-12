@@ -10,6 +10,7 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import edu.unisa.telerehab.service.TelemetryListener;
 import javafx.application.Platform;
+import javafx.scene.layout.VBox;
 
 /**
  * Manages the visualization of physiological telemetry
@@ -29,7 +30,12 @@ public class SessionMonitorController implements TelemetryListener {
 
     @FXML
     private Label painLabel;
+    
+    @FXML
+    private VBox safetyAlertBox;
 
+    @FXML
+    private Label safetyAlertDetailsLabel;
     /**
      * Updates the physiological parameters displayed
      * in the Session Monitor.
@@ -79,4 +85,22 @@ public class SessionMonitorController implements TelemetryListener {
         fatigueLabel.setText("--");
         painLabel.setText("-- / 10");
     }
+    /**
+    * Displays the safety alert with the detected violation details.
+    *
+    * @param details the safety violation information
+    */
+   public void showSafetyAlert(String details) {
+       safetyAlertDetailsLabel.setText(details);
+       safetyAlertBox.setManaged(true);
+       safetyAlertBox.setVisible(true);
+   }
+   /**
+    * Hides the safety alert and clears its details.
+    */
+   public void hideSafetyAlert() {
+       safetyAlertBox.setVisible(false);
+       safetyAlertBox.setManaged(false);
+       safetyAlertDetailsLabel.setText("");
+   }
 }
