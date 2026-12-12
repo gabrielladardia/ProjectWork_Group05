@@ -26,7 +26,29 @@
     <Label text="Real-time physiological parameters"
            style="-fx-font-size: 13px;
                   -fx-text-fill: #5f738a;"/>
+    <!-- Safety Alert -->
+    <VBox fx:id="safetyAlertBox"
+          visible="false"
+          managed="false"
+          spacing="6.0"
+          style="-fx-background-color: #FFF1F2;
+                 -fx-background-radius: 8;
+                 -fx-border-color: #FDA4AF;
+                 -fx-border-radius: 8;
+                 -fx-padding: 12;">
 
+        <Label text="Safety Alert - Session paused"
+               style="-fx-font-size: 15px;
+                      -fx-font-weight: bold;
+                      -fx-text-fill: #B91C1C;"/>
+
+        <Label fx:id="safetyAlertDetailsLabel"
+               wrapText="true"
+               maxWidth="Infinity"
+               style="-fx-font-size: 13px;
+                      -fx-text-fill: #991B1B;"/>
+
+    </VBox>
     <GridPane hgap="16.0" vgap="16.0">
 
         <columnConstraints>
