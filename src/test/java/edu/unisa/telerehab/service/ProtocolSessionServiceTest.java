@@ -125,7 +125,7 @@ public class ProtocolSessionServiceTest {
         RehabilitationExercise exercise = new RehabilitationExercise("Walking", "Leg", 60, null, IntensityLevel.LOW, 110);
 
         //Insert the exercise immediately after the current one
-        session.addUpcomingExercise(exercise, 1);
+        service.addUpcomingExercise(exercise, 1);
 
         service.advanceSession(30);
 
@@ -238,5 +238,36 @@ public class ProtocolSessionServiceTest {
         assertEquals(SessionState.STOPPED, exercise.getState());
         assertFalse(exerciseService.isTelemetryActive());
     }
+
+    /**
+     * Verifies that an exercise cannot be added
+     * when no protocol session has started.
+     */
+    @Test
+    void testCannotAddUpcomingExerciseWithoutSession() {
+
+        RehabilitationExercise exercise = new RehabilitationExercise(
+                "Walking", "Leg", 60, null, IntensityLevel.LOW, 110);
+
+        assertThrows(IllegalStateException.class, () -> service.addUpcomingExercise(exercise, 1));
+    }
+
+    /**
+     * Verifies that an exercise cannot be added
+     * while the protocol is paused.
+     */
+    @Test
+    void testCannotAddUpcomingExerciseWhilePaused() {
+
+        ProtocolSession session = service.startProtocol(createProtocol());
+
+        RehabilitationExercise exercise = new RehabilitationExercise("Walking", "Leg", 60, null, IntensityLevel.LOW, 110);
+
+        service.pauseSession();
+
+        assertThrows(IllegalStateException.class, () -> service.addUpcomingExercise(exercise, 1));
+
+        assertEquals(2, session.getTotalExerciseCount());
+    }    
 
 }

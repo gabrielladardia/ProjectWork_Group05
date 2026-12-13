@@ -4,6 +4,7 @@ import edu.unisa.telerehab.model.ProtocolSession;
 import edu.unisa.telerehab.model.TherapyProtocol;
 import edu.unisa.telerehab.model.SessionState;
 import edu.unisa.telerehab.model.ExerciseSession;
+import edu.unisa.telerehab.model.RehabilitationExercise;
 
 /**
  * Coordinates the execution of therapy protocols.
@@ -99,7 +100,20 @@ public class ProtocolSessionService {
 
         continueProtocol();
     }
+    
+    /**
+     * Adds an upcoming exercise to the running protocol.
+     *
+     * @param exercise the rehabilitation exercise to add
+     * @param position the insertion index in the protocol sequence
+     */
+    public void addUpcomingExercise(RehabilitationExercise exercise, int position) {
 
+        ensureSessionState(SessionState.RUNNING);
+
+        currentSession.addUpcomingExercise(exercise, position);
+    }
+    
     /**
      * Removes an upcoming exercise from the running protocol.
      *
