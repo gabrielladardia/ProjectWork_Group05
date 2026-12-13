@@ -139,5 +139,63 @@ class TherapyProtocolTest {
         assertSame(exercise, protocol.getExercises().get(0));
     }   
     
+    @Test
+    void testInsertExerciseAtSpecifiedIndex() {
+
+        TherapyProtocol protocol = createValidProtocol();
+
+        ProtocolExercise first = createValidProtocolExercise();
+        ProtocolExercise second = createValidProtocolExercise();
+        ProtocolExercise inserted = createValidProtocolExercise();
+
+        protocol.addExercise(first);
+        protocol.addExercise(second);
+
+        protocol.insertExercise(1, inserted);
+
+        assertEquals(3, protocol.getExercises().size());
+        assertSame(first, protocol.getExercises().get(0));
+        assertSame(inserted, protocol.getExercises().get(1));
+        assertSame(second, protocol.getExercises().get(2));
+    }
+
+    @Test
+    void testInsertExerciseAtEnd() {
+
+        TherapyProtocol protocol = createValidProtocol();
+
+        ProtocolExercise first = createValidProtocolExercise();
+        ProtocolExercise second = createValidProtocolExercise();
+
+        protocol.addExercise(first);
+        protocol.insertExercise(1, second);
+
+        assertEquals(2, protocol.getExercises().size());
+        assertSame(second, protocol.getExercises().get(1));
+    }
+
+    @Test
+    void testInsertExerciseAtInvalidIndex() {
+
+        TherapyProtocol protocol = createValidProtocol();
+        ProtocolExercise exercise = createValidProtocolExercise();
+
+        assertThrows(IllegalArgumentException.class, () -> protocol.insertExercise(-1, exercise));
+
+        assertThrows(IllegalArgumentException.class, () -> protocol.insertExercise(1, exercise));
+
+        assertTrue(protocol.getExercises().isEmpty());
+    }
+
+    @Test
+    void testInsertNullExercise() {
+
+        TherapyProtocol protocol = createValidProtocol();
+
+        assertThrows(IllegalArgumentException.class, () -> protocol.insertExercise(0, null));
+
+        assertTrue(protocol.getExercises().isEmpty());
+    }    
+    
 }
 
