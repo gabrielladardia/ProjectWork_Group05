@@ -451,8 +451,8 @@ public class ProtocolSessionController {
             //Convert the selected position to the protocol sequence index
             int insertionIndex = session.getCurrentExerciseIndex() + position;
 
-            //Add an independent exercise instance
-            session.addUpcomingExercise(exercise,insertionIndex);
+            //Add the exercise through the session service
+            protocolSessionService.addUpcomingExercise(exercise, insertionIndex);            
 
             //Refresh the upcoming sequence and protocol progress
             updateSessionView(session);
