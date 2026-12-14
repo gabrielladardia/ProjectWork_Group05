@@ -439,5 +439,27 @@ class ExerciseSessionTest {
 
         assertEquals(SessionState.STOPPED, session.getState());
         assertEquals(10, session.getElapsedSeconds());
+    }
+
+    // Checks that a skipped exercise cannot continue its execution.
+    @Test
+    void testSkippedSessionCannotContinue() {
+        ExerciseSession session = startedSession(durationExercise());
+
+        advanceSeconds(session, 10);
+        session.skip();
+
+        assertThrows(IllegalStateException.class, session::start);
+        assertThrows(IllegalStateException.class, session::pause);
+        assertThrows(IllegalStateException.class, session::resume);
+        assertThrows(IllegalStateException.class, session::stop);
+        assertThrows(IllegalStateException.class, session::skip);
+        assertThrows(IllegalStateException.class,
+                () -> session.advance(1));
+
+        assertEquals(SessionState.SKIPPED, session.getState());
+        assertEquals(10, session.getElapsedSeconds());
+        assertFalse(session.isActive());
+        assertFalse(session.isCompleted());
     }    
 }
