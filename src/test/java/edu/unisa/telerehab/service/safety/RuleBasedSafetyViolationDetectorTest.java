@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Tests the rule-based safety violation detector (US2.01 - T2.01.5, US2.02 - T2.02.3).
+ * Tests the rule-based safety violation detector (US2.01 - T2.01.5, US2.02 - T2.02.3, US2.03 - T2.03.3).
  */
 class RuleBasedSafetyViolationDetectorTest {
 
@@ -70,6 +70,37 @@ class RuleBasedSafetyViolationDetectorTest {
     void testNullThresholdsAreRejected() {
         assertThrows(IllegalArgumentException.class,
                 () -> RuleBasedSafetyViolationDetector.createDefault(null));
+    }
+
+    @Test
+    void testDefaultDetectorContainsOxygenSaturationRule() {
+        RuleBasedSafetyViolationDetector detector = RuleBasedSafetyViolationDetector.createDefault();
+
+        assertTrue(detector.getRules().stream().anyMatch(rule -> rule instanceof LowOxygenSaturationRule));
+    }
+
+    @Test
+    void testDefaultDetectorUsesDefaultMinimumSpo2() {
+        LowOxygenSaturationRule spo2Rule = findSpo2Rule(RuleBasedSafetyViolationDetector.createDefault());
+
+        assertEquals(SafetyThresholds.DEFAULT_MINIMUM_SPO2, spo2Rule.getMinimumSpo2());
+    }
+
+    @Test
+    void testDefaultDetectorUsesConfiguredMinimumSpo2() {
+        SafetyThresholds thresholds = SafetyThresholds.defaults().withMinimumSpo2(88);
+
+        LowOxygenSaturationRule spo2Rule = findSpo2Rule(RuleBasedSafetyViolationDetector.createDefault(thresholds));
+
+        assertEquals(88, spo2Rule.getMinimumSpo2());
+    }
+
+    private static LowOxygenSaturationRule findSpo2Rule(RuleBasedSafetyViolationDetector detector) {
+        return detector.getRules().stream()
+                .filter(rule -> rule instanceof LowOxygenSaturationRule)
+                .map(rule -> (LowOxygenSaturationRule) rule)
+                .findFirst()
+                .orElseThrow();
     }
 
     private static CriticalPainRule findPainRule(RuleBasedSafetyViolationDetector detector) {
@@ -141,6 +172,32 @@ class RuleBasedSafetyViolationDetectorTest {
 
         assertEquals(1, violations.size());
         assertEquals(SafetyParameter.PAIN_SCORE, violations.get(0).getParameter());
+    }
+
+    @Test
+    void testDefaultDetectorReportsAllThreeViolationsTogether() {
+        TelemetrySample criticalSample = new TelemetrySample(10, 155, 85, 9, 9);
+
+        List<SafetyViolation> violations = RuleBasedSafetyViolationDetector.createDefault()
+                .evaluate(criticalSample, EXERCISE);
+
+        assertEquals(List.of(
+                new SafetyViolation(SafetyParameter.HEART_RATE, 155, MAX_SAFE_HEART_RATE),
+                new SafetyViolation(SafetyParameter.PAIN_SCORE, 9,
+                        SafetyThresholds.DEFAULT_CRITICAL_PAIN_THRESHOLD),
+                new SafetyViolation(SafetyParameter.SPO2, 85,
+                        SafetyThresholds.DEFAULT_MINIMUM_SPO2)), violations);
+    }
+
+    @Test
+    void testDefaultDetectorReportsSpo2ViolationAlone() {
+        TelemetrySample lowSpo2Sample = new TelemetrySample(10, 120, 85, 2, 0);
+
+        List<SafetyViolation> violations = RuleBasedSafetyViolationDetector.createDefault()
+                .evaluate(lowSpo2Sample, EXERCISE);
+
+        assertEquals(List.of(new SafetyViolation(SafetyParameter.SPO2, 85,
+                SafetyThresholds.DEFAULT_MINIMUM_SPO2)), violations);
     }
 
     @Test

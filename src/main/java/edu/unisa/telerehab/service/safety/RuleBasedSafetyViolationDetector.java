@@ -69,7 +69,8 @@ public class RuleBasedSafetyViolationDetector implements SafetyViolationDetector
         }
         return new RuleBasedSafetyViolationDetector(List.of(
                 new MaxHeartRateRule(),
-                new CriticalPainRule(thresholds)
+                new CriticalPainRule(thresholds),
+                new LowOxygenSaturationRule(thresholds)
         ));
     }
 
