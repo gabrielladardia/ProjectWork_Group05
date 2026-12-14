@@ -7,10 +7,15 @@ import edu.unisa.medsim.TelemetrySample;
  * Represents the execution of a single rehabilitation exercise
  * on a simulated patient profile.
  *
- * <p>It keeps the selected exercise and patient profile, the current
- * execution state and the progress of the exercise (elapsed time and
- * completed repetitions).</p>
+ * <p>Acts as the Context of the State Pattern, delegating
+ * state-dependent behavior to the current {@link ExerciseState}.</p>
+ *
+ * <p>Maintains the selected exercise, patient profile,
+ * execution progress and latest physiological telemetry.
+ * The current state object is the single source of truth
+ * for the execution state.</p>
  */
+
 public class ExerciseSession {
 
     /** Simulated time (in seconds) needed by the patient to complete one repetition. */
@@ -19,7 +24,9 @@ public class ExerciseSession {
     private final RehabilitationExercise exercise;
     private final ClinicalProfileType patientProfile;
 
-    private SessionState state;
+    /** Current state object responsible for state-dependent behavior. */
+    private ExerciseState currentState;
+    
     private int elapsedSeconds;
     private int completedRepetitions;
 
@@ -46,7 +53,7 @@ public class ExerciseSession {
 
         this.exercise = exercise;
         this.patientProfile = patientProfile;
-        this.state = SessionState.IDLE;
+        this.currentState = new IdleState();
         this.elapsedSeconds = 0;
         this.completedRepetitions = 0;
     }
@@ -59,8 +66,14 @@ public class ExerciseSession {
         return patientProfile;
     }
 
+    /**
+     * Returns the execution state identifier derived from
+     * the current state object.
+     *
+     * @return the current session state
+     */    
     public SessionState getState() {
-        return state;
+        return currentState.getType();
     }
 
     public int getElapsedSeconds() {
@@ -77,12 +90,8 @@ public class ExerciseSession {
      * @throws IllegalStateException if the session is not running
      */
     public void pause() {
-        if (state != SessionState.RUNNING) {
-            throw new IllegalStateException("The session is not running.");
-        }
-
-        state = SessionState.PAUSED;
-    }    
+        currentState = currentState.pause();
+    }   
 
     /**
      * Resumes a paused exercise execution from its current progress.
@@ -90,11 +99,7 @@ public class ExerciseSession {
      * @throws IllegalStateException if the session is not paused
      */
     public void resume() {
-        if (state != SessionState.PAUSED) {
-            throw new IllegalStateException("The session is not paused.");
-        }
-
-        state = SessionState.RUNNING;
+        currentState = currentState.resume();
     }
     
     /**
@@ -103,22 +108,16 @@ public class ExerciseSession {
      * @throws IllegalStateException if the session is not active
      */
     public void stop() {
-        if (!isActive()) {
-            throw new IllegalStateException("The session is not active.");
-        }
-
-        state = SessionState.STOPPED;
-    }    
+        currentState = currentState.stop();
+    }
+    
     /**
      * Skips the running exercise without marking it as completed.
+     *
+     * @throws IllegalStateException if the session is not running
      */
     public void skip() {
-
-        if (state != SessionState.RUNNING) {
-            throw new IllegalStateException("The session is not running.");
-        }
-
-        state = SessionState.SKIPPED;
+        currentState = currentState.skip();
     }
 
     /**
@@ -127,64 +126,76 @@ public class ExerciseSession {
      * @throws IllegalStateException if the session is not in the IDLE state
      */
     public void start() {
-        if (state != SessionState.IDLE) {
-            throw new IllegalStateException("The session has already been started.");
-        }
-        state = SessionState.RUNNING;
+        currentState = currentState.start();
     }
 
     /**
-     * Advances the execution of the exercise by the given amount of time.
-     * Updates the elapsed time and, for repetition-based exercises,
-     * the simulated number of completed repetitions. When the configured
-     * duration or target repetitions are reached, the session is completed.
+     * Advances the execution of the exercise by the given amount
+     * of time, delegating the operation to the current state.
+     *
+     * <p>Updates the elapsed time and, for repetition-based
+     * exercises, the number of completed repetitions.
+     * The session transitions to COMPLETED when the configured
+     * target is reached.</p>
      *
      * @param deltaSeconds the time step in seconds (must be greater than zero)
      * @throws IllegalArgumentException if deltaSeconds is not positive
-     * @throws IllegalStateException    if the session is not running
+     * @throws IllegalStateException if the session is not running
      */
     public void advance(int deltaSeconds) {
         if (deltaSeconds <= 0) {
-            throw new IllegalArgumentException("Time step must be greater than zero.");
+            throw new IllegalArgumentException(
+                    "Time step must be greater than zero.");
         }
-        if (state != SessionState.RUNNING) {
-            throw new IllegalStateException("The session is not running.");
-        }
-
-        elapsedSeconds += deltaSeconds;
-
-        //Simulate the repetitions from the elapsed time
-        if (!isDurationBased()) {
-            completedRepetitions = elapsedSeconds / SECONDS_PER_REPETITION;
-        }
-
-        //Complete the session when the target is reached
-        if (getProgress() >= getTarget()) {
-            complete();
-        }
+        
+        currentState = currentState.advance(this, deltaSeconds);
     }
 
     /**
-     * Marks the session as completed. The progress is limited to the target,
-     * so that a time step larger than the remaining time does not exceed it.
+     * Updates exercise progress while the session is running.
+     * Called internally by RunningState.
+     *
+     * @param deltaSeconds the time step in seconds
+     * @return true if the configured target has been reached
      */
-    private void complete() {
+    boolean advanceProgress(int deltaSeconds) {
+        elapsedSeconds += deltaSeconds;
+
+        // Simulate repetitions from elapsed time.
+        if (!isDurationBased()) {
+            completedRepetitions =
+                    elapsedSeconds / SECONDS_PER_REPETITION;
+        }
+
+        // Limit progress when the target is reached.
+        if (getProgress() >= getTarget()) {
+            limitProgressToTarget();
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Limits exercise progress to the configured target.
+     */
+    private void limitProgressToTarget() {
         if (isDurationBased()) {
             elapsedSeconds = getTarget();
         } else {
             completedRepetitions = getTarget();
-            elapsedSeconds = getTarget() * SECONDS_PER_REPETITION;
+            elapsedSeconds =
+                    getTarget() * SECONDS_PER_REPETITION;
         }
-        state = SessionState.COMPLETED;
     }
-
+    
     /**
-     * Checks whether the session has been completed.
+     * Checks whether the session is in the COMPLETED state.
      *
-     * @return true if the configured duration or target repetitions have been reached
+     * @return true if the session has completed its execution
      */
     public boolean isCompleted() {
-        return state == SessionState.COMPLETED;
+        return getState() == SessionState.COMPLETED;
     }
 
     /**
@@ -203,7 +214,7 @@ public class ExerciseSession {
      * @return true if the session is running or paused
      */
     public boolean isActive() {
-        return state == SessionState.RUNNING || state == SessionState.PAUSED;
+        return currentState.isActive();
     }
 
     /**
@@ -251,6 +262,7 @@ public class ExerciseSession {
     public String toString() {
         return String.format(
                 "ExerciseSession[exercise=%s, profile=%s, state=%s, elapsed=%d s, repetitions=%d]",
-                exercise.getName(), patientProfile, state, elapsedSeconds, completedRepetitions);
+                exercise.getName(), patientProfile, getState(),
+                elapsedSeconds, completedRepetitions);
     }
 }
