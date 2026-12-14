@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Tests the rule-based safety violation detector (US2.01 - T2.01.5).
+ * Tests the rule-based safety violation detector (US2.01 - T2.01.5, US2.02 - T2.02.3).
  */
 class RuleBasedSafetyViolationDetectorTest {
 
@@ -41,6 +41,43 @@ class RuleBasedSafetyViolationDetectorTest {
         RuleBasedSafetyViolationDetector detector = RuleBasedSafetyViolationDetector.createDefault();
 
         assertTrue(detector.getRules().stream().anyMatch(rule -> rule instanceof MaxHeartRateRule));
+    }
+
+    @Test
+    void testDefaultDetectorContainsPainRule() {
+        RuleBasedSafetyViolationDetector detector = RuleBasedSafetyViolationDetector.createDefault();
+
+        assertTrue(detector.getRules().stream().anyMatch(rule -> rule instanceof CriticalPainRule));
+    }
+
+    @Test
+    void testDefaultDetectorUsesDefaultPainThreshold() {
+        CriticalPainRule painRule = findPainRule(RuleBasedSafetyViolationDetector.createDefault());
+
+        assertEquals(SafetyThresholds.DEFAULT_CRITICAL_PAIN_THRESHOLD, painRule.getCriticalPainThreshold());
+    }
+
+    @Test
+    void testDefaultDetectorUsesConfiguredPainThreshold() {
+        SafetyThresholds thresholds = SafetyThresholds.defaults().withCriticalPainThreshold(5);
+
+        CriticalPainRule painRule = findPainRule(RuleBasedSafetyViolationDetector.createDefault(thresholds));
+
+        assertEquals(5, painRule.getCriticalPainThreshold());
+    }
+
+    @Test
+    void testNullThresholdsAreRejected() {
+        assertThrows(IllegalArgumentException.class,
+                () -> RuleBasedSafetyViolationDetector.createDefault(null));
+    }
+
+    private static CriticalPainRule findPainRule(RuleBasedSafetyViolationDetector detector) {
+        return detector.getRules().stream()
+                .filter(rule -> rule instanceof CriticalPainRule)
+                .map(rule -> (CriticalPainRule) rule)
+                .findFirst()
+                .orElseThrow();
     }
 
     // AC1 – No violation
@@ -82,6 +119,28 @@ class RuleBasedSafetyViolationDetectorTest {
         assertEquals(2, violations.size());
         assertEquals(SafetyParameter.HEART_RATE, violations.get(0).getParameter());
         assertEquals(SafetyParameter.PAIN_SCORE, violations.get(1).getParameter());
+    }
+
+    @Test
+    void testDefaultDetectorReportsHeartRateAndPainTogether() {
+        List<SafetyViolation> violations = RuleBasedSafetyViolationDetector.createDefault()
+                .evaluate(HIGH_HEART_RATE_AND_PAIN_SAMPLE, EXERCISE);
+
+        assertEquals(List.of(
+                new SafetyViolation(SafetyParameter.HEART_RATE, 155, MAX_SAFE_HEART_RATE),
+                new SafetyViolation(SafetyParameter.PAIN_SCORE, 9,
+                        SafetyThresholds.DEFAULT_CRITICAL_PAIN_THRESHOLD)), violations);
+    }
+
+    @Test
+    void testDefaultDetectorReportsPainViolationAlone() {
+        TelemetrySample highPainSample = new TelemetrySample(10, 120, 97, 8, 9);
+
+        List<SafetyViolation> violations = RuleBasedSafetyViolationDetector.createDefault()
+                .evaluate(highPainSample, EXERCISE);
+
+        assertEquals(1, violations.size());
+        assertEquals(SafetyParameter.PAIN_SCORE, violations.get(0).getParameter());
     }
 
     @Test

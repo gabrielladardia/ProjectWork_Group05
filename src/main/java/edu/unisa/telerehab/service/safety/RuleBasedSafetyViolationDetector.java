@@ -45,14 +45,31 @@ public class RuleBasedSafetyViolationDetector implements SafetyViolationDetector
     }
 
     /**
-     * Creates the detector with the safety rules used by the application.
-     * Rules for the other monitored parameters are registered here.
+     * Creates the detector with the safety rules used by the application
+     * and the default safety thresholds.
      *
      * @return a detector with all the standard safety rules
      */
     public static RuleBasedSafetyViolationDetector createDefault() {
+        return createDefault(SafetyThresholds.defaults());
+    }
+
+    /**
+     * Creates the detector with the safety rules used by the application,
+     * using the given thresholds for the parameters that do not depend on the exercise.
+     * Rules for new monitored parameters are registered here.
+     *
+     * @param thresholds the safety thresholds to use
+     * @return a detector with all the standard safety rules
+     * @throws IllegalArgumentException if the thresholds are null
+     */
+    public static RuleBasedSafetyViolationDetector createDefault(SafetyThresholds thresholds) {
+        if (thresholds == null) {
+            throw new IllegalArgumentException("Invalid safety thresholds.");
+        }
         return new RuleBasedSafetyViolationDetector(List.of(
-                new MaxHeartRateRule()
+                new MaxHeartRateRule(),
+                new CriticalPainRule(thresholds)
         ));
     }
 
