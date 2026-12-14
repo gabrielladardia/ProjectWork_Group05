@@ -5,33 +5,34 @@
 
 package edu.unisa.telerehab.controller;
 
-import edu.unisa.telerehab.model.ProtocolSession;
+import edu.unisa.telerehab.model.ExerciseSession;
 import edu.unisa.telerehab.model.ProtocolExercise;
-import edu.unisa.telerehab.model.TherapyProtocol;
-import edu.unisa.telerehab.model.SessionState;
+import edu.unisa.telerehab.model.ProtocolSession;
 import edu.unisa.telerehab.model.RehabilitationExercise;
+import edu.unisa.telerehab.model.SessionState;
+import edu.unisa.telerehab.model.TherapyProtocol;
+import edu.unisa.telerehab.service.ExerciseService;
+import edu.unisa.telerehab.service.ExerciseSessionService;
 import edu.unisa.telerehab.service.ProtocolService;
 import edu.unisa.telerehab.service.ProtocolSessionService;
-import edu.unisa.telerehab.service.ExerciseSessionService;
-import edu.unisa.telerehab.service.ExerciseService;
 import edu.unisa.telerehab.view.ExerciseListCells;
+import java.util.List;
+import java.util.Locale;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ProgressBar;
-import javafx.scene.control.ComboBox;
-import javafx.util.Duration;
-import edu.unisa.telerehab.model.ExerciseSession;
-import java.util.Locale;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
-import javafx.geometry.Pos;
-import javafx.scene.control.Tooltip;
+import javafx.util.Duration;
 
 /**
  * Manages the execution of a therapy protocol
@@ -380,8 +381,10 @@ public class ProtocolSessionController {
             updateProtocolProgress(session, currentProgress);
 
         //Refresh the list only when the sequence changes
-        if (!upcomingExercisesListView.getItems().equals(session.getUpcomingExercises())) {
-            upcomingExercisesListView.getItems().setAll(session.getUpcomingExercises());
+        List<ProtocolExercise> upcomingExercises = session.getUpcomingExercises();
+
+        if (!upcomingExercisesListView.getItems().equals(upcomingExercises)) {
+            upcomingExercisesListView.getItems().setAll(upcomingExercises);
         }
 
         //Allow exercise addition only while the protocol is running
