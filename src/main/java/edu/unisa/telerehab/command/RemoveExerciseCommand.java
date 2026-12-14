@@ -13,7 +13,7 @@ import edu.unisa.telerehab.model.ProtocolExercise;
  *
  * @author gabrielladardia
  */
-public class RemoveExerciseCommand {
+public class RemoveExerciseCommand implements Command {
 
     private final TherapyProtocol protocol;
     private final ProtocolExercise exercise;
@@ -32,6 +32,7 @@ public class RemoveExerciseCommand {
     * @throws IllegalArgumentException if the protocol or exercise
     * is invalid, or the exercise is not found
     */
+    @Override
    public void execute() {
         if (executed) {
            throw new IllegalStateException(
@@ -61,27 +62,46 @@ public class RemoveExerciseCommand {
 
         executed = true;
     }
+   
+    /**
+     * Restores the removed exercise at its original position.
+     *
+     * @throws IllegalStateException if undo is not allowed
+     */
+    @Override
+    public void undo() {
+
+        if (!executed) {
+            throw new IllegalStateException(
+                    "Undo is not allowed.");
+        }
+
+        protocol.insertExercise(originalIndex, exercise);
+
+        executed = false;
+    }
    /**
     * Removes the previously restored exercise again.
     *
     * @throws IllegalStateException if redo is not allowed
     */
-   public void redo() {
+    @Override
+    public void redo() {
 
-       if (executed || originalIndex == -1) {
-           throw new IllegalStateException(
-                   "Redo is not allowed.");
-       }
+        if (executed || originalIndex == -1) {
+            throw new IllegalStateException(
+                    "Redo is not allowed.");
+        }
 
-       if (protocol.getExercises().indexOf(exercise) != originalIndex) {
-           throw new IllegalStateException(
-                   "Exercise is not in its original position.");
-       }
+        if (protocol.getExercises().indexOf(exercise) != originalIndex) {
+            throw new IllegalStateException(
+                    "Exercise is not in its original position.");
+        }
 
-       if (!protocol.removeExercise(exercise)) {
-           throw new IllegalStateException(
-                   "Exercise removal failed.");
-       }
+        if (!protocol.removeExercise(exercise)) {
+            throw new IllegalStateException(
+                    "Exercise removal failed.");
+        }
 
        executed = true;
    }
