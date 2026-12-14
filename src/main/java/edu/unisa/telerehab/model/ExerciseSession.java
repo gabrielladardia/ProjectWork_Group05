@@ -94,9 +94,21 @@ public class ExerciseSession {
     }   
 
     /**
-     * Resumes a paused exercise execution from its current progress.
+     * Suspends exercise execution due to a safety violation
+     * without losing the current progress.
      *
-     * @throws IllegalStateException if the session is not paused
+     * @throws IllegalStateException if the session is not running
+     */
+    public void safetyPause() {
+        currentState = currentState.safetyPause();
+    }
+
+    /**
+     * Resumes an ordinarily paused exercise execution
+     * from its current progress.
+     *
+     * @throws IllegalStateException if the session is not
+     *         in the PAUSED state
      */
     public void resume() {
         currentState = currentState.resume();
@@ -209,9 +221,9 @@ public class ExerciseSession {
     }
 
     /**
-     * Checks whether the session is currently active (running or paused).
+     * Checks whether the session is currently active.
      *
-     * @return true if the session is running or paused
+     * @return true if the session is running, paused or safety-paused
      */
     public boolean isActive() {
         return currentState.isActive();
