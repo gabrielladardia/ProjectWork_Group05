@@ -8,54 +8,85 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
-<!--
-    View for adding rehabilitation exercises to a therapy protocol (T1.08.2).
-
-    Left:   exercises available to choose from.
-    Center: "Add" button.
-    Right:  exercises already in the protocol, in order.
-
-    Controller: AddExerciseController (T1.08.3).
--->
-<BorderPane prefWidth="760.0" prefHeight="460.0"
+<BorderPane prefWidth="850.0" prefHeight="480.0"
             xmlns="http://javafx.com/javafx/21"
             xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="edu.unisa.telerehab.controller.AddExerciseController">
+            fx:controller="edu.unisa.telerehab.controller.AddExerciseController"
+            stylesheets="@Application.css">
 
     <padding>
-        <Insets top="16.0" right="16.0" bottom="16.0" left="16.0"/>
+        <Insets top="20" right="20"
+                bottom="20" left="20"/>
     </padding>
 
-    <!-- Header: title and name of the protocol being edited -->
+    <!-- Header -->
     <top>
-        <VBox spacing="4.0">
-            <Label text="Add exercises to protocol" style="-fx-font-size: 18px; -fx-font-weight: bold;"/>
-            <Label fx:id="protocolNameLabel" text="Protocol: -"/>
+        <VBox spacing="6">
+
+            <Label text="Add exercises to protocol"
+                   style="-fx-font-size: 24px;
+                          -fx-font-weight: bold;"/>
+
+            <Label fx:id="protocolNameLabel"
+                   text="Protocol: -"
+                   style="-fx-font-size: 14px;
+                          -fx-text-fill: #477D9D;"/>
+
             <BorderPane.margin>
-                <Insets bottom="12.0"/>
+                <Insets bottom="18"/>
             </BorderPane.margin>
+
         </VBox>
     </top>
 
     <center>
-        <HBox spacing="12.0">
+        <HBox spacing="14">
 
             <!-- Available exercises -->
-            <VBox spacing="6.0" HBox.hgrow="ALWAYS">
-                <Label text="Available exercises" style="-fx-font-weight: bold;"/>
-                <ListView fx:id="availableExercisesList" VBox.vgrow="ALWAYS"/>
+            <VBox spacing="12"
+                  prefWidth="340"
+                  HBox.hgrow="ALWAYS"
+                  styleClass="content-panel">
+
+                <Label text="Available exercises"
+                       styleClass="section-title"/>
+
+                <Label text="Select an exercise from the library"
+                       wrapText="true"
+                       style="-fx-text-fill: #477D9D;"/>
+
+                <ListView fx:id="availableExercisesList"
+                          VBox.vgrow="ALWAYS"/>
+
             </VBox>
 
             <!-- Add button -->
-            <VBox alignment="CENTER">
-                <Button fx:id="addExerciseButton" text="Add →" prefWidth="100.0"
-                        onAction="#onAddExercise"/>
+            <VBox alignment="CENTER" spacing="8">
+
+                <Button fx:id="addExerciseButton"
+                        text="Add →"
+                        prefWidth="100"
+                        onAction="#onAddExercise"
+                        styleClass="button, primary-button"/>
+
             </VBox>
 
-            <!-- Exercises in the protocol -->
-            <VBox spacing="6.0" HBox.hgrow="ALWAYS">
-                <Label text="Protocol exercises" style="-fx-font-weight: bold;"/>
-                <ListView fx:id="protocolExercisesList" VBox.vgrow="ALWAYS"/>
+            <!-- Protocol exercises -->
+            <VBox spacing="12"
+                  prefWidth="340"
+                  HBox.hgrow="ALWAYS"
+                  styleClass="content-panel">
+
+                <Label text="Protocol exercises"
+                       styleClass="section-title"/>
+
+                <Label text="Exercises in execution order"
+                       wrapText="true"
+                       style="-fx-text-fill: #477D9D;"/>
+
+                <ListView fx:id="protocolExercisesList"
+                          VBox.vgrow="ALWAYS"/>
+
             </VBox>
 
         </HBox>

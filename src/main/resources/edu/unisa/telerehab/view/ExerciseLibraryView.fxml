@@ -3,71 +3,189 @@
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
-<?import javafx.scene.control.Button?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
 
-<!-- View for displaying rehabilitation exercises and their details. -->
-
-<BorderPane prefWidth="760.0" prefHeight="460.0"
+<BorderPane prefWidth="1100.0" prefHeight="550.0"
             xmlns="http://javafx.com/javafx/21"
             xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="edu.unisa.telerehab.controller.ExerciseLibraryController">
 
     <padding>
-        <Insets top="16.0" right="16.0" bottom="16.0" left="16.0"/>
+        <Insets top="16" right="16"
+                bottom="16" left="16"/>
     </padding>
 
+    <!-- Page header -->
     <top>
-        <Label text="Exercise Library"
-               style="-fx-font-size: 18px; -fx-font-weight: bold;"/>
+        <VBox spacing="4">
+
+            <Label text="Exercise Library"
+                   style="-fx-font-size: 24px;
+                          -fx-font-weight: bold;"/>
+
+            <Label text="Manage available rehabilitation exercises"
+                   style="-fx-text-fill: #477D9D;"/>
+
+            <BorderPane.margin>
+                <Insets bottom="16"/>
+            </BorderPane.margin>
+
+        </VBox>
     </top>
 
     <center>
-        <HBox spacing="20.0">
+        <HBox spacing="16" alignment="TOP_LEFT">
 
-            <!-- Available exercises -->
-            <VBox spacing="6.0" HBox.hgrow="ALWAYS">
+            <!-- LEFT COLUMN: Exercise library -->
+            <VBox spacing="12"
+                  prefWidth="500"
+                  minWidth="280"
+                  HBox.hgrow="ALWAYS"
+                  styleClass="content-panel">
 
                 <Label text="Available exercises"
-                       style="-fx-font-weight: bold;"/>
+                       styleClass="section-title"/>
+
+                <Label text="Select an exercise to view its details"
+                       style="-fx-text-fill: #477D9D;"
+                       wrapText="true"/>
 
                 <ListView fx:id="exerciseListView"
                           VBox.vgrow="ALWAYS"/>
-                <!-- Actions for editing and deleting the selected exercise. -->
-                <HBox spacing="10.0">
+
+                <HBox spacing="10">
+
                     <Button text="Edit exercise"
-                            onAction="#onEditExercise"/>
+                            onAction="#onEditExercise"
+                            styleClass="button, primary-button"/>
 
                     <Button text="Delete exercise"
-                            onAction="#onDeleteExercise"/>
+                            onAction="#onDeleteExercise"
+                            styleClass="button, danger-button"/>
+
                 </HBox>
+
             </VBox>
 
-            <!-- Selected exercise details -->
-            <VBox spacing="12.0" prefWidth="300.0">
+            <!-- RIGHT COLUMN: Exercise details -->
+            <VBox spacing="12"
+                  prefWidth="500"
+                  minWidth="280"
+                  HBox.hgrow="ALWAYS"
+                  styleClass="content-panel">
 
                 <Label text="Exercise details"
-                       style="-fx-font-weight: bold;"/>
+                       styleClass="section-title"/>
 
-                <Label text="Name"/>
-                <Label fx:id="nameLabel" text="-"/>
+                <ScrollPane fitToWidth="true"
+                            hbarPolicy="NEVER"
+                            vbarPolicy="AS_NEEDED"
+                            VBox.vgrow="ALWAYS">
 
-                <Label text="Anatomical district"/>
-                <Label fx:id="anatomicalDistrictLabel" text="-"/>
+                    <VBox spacing="12">
 
-                <Label text="Duration (seconds)"/>
-                <Label fx:id="durationLabel" text="-"/>
+                        <!-- General information -->
+                        <VBox styleClass="exercise-summary">
 
-                <Label text="Target repetitions"/>
-                <Label fx:id="repetitionsLabel" text="-"/>
+                            <Label text="Exercise name"
+                                   styleClass="detail-label"/>
 
-                <Label text="Intensity level"/>
-                <Label fx:id="intensityLevelLabel" text="-"/>
+                            <Label fx:id="nameLabel"
+                                   text="-"
+                                   wrapText="true"
+                                   style="-fx-font-size: 26px;
+                                          -fx-font-weight: bold;"/>
 
-                <Label text="Maximum safe heart rate (BPM)"/>
-                <Label fx:id="maxSafeHeartRateLabel" text="-"/>
+                            <Label text="Anatomical district"
+                                   styleClass="detail-label"/>
+
+                            <Label fx:id="anatomicalDistrictLabel"
+                                   text="-"
+                                   wrapText="true"
+                                   style="-fx-font-size: 16px;
+                                          -fx-font-weight: bold;"/>
+
+                        </VBox>
+
+                        <!-- Exercise parameters -->
+                        <GridPane hgap="12" vgap="12">
+
+                            <columnConstraints>
+                                <ColumnConstraints percentWidth="50"/>
+                                <ColumnConstraints percentWidth="50"/>
+                            </columnConstraints>
+
+                            <!-- Duration -->
+                            <VBox GridPane.columnIndex="0"
+                                  GridPane.rowIndex="0"
+                                  styleClass="detail-card">
+
+                                <Label text="Duration (seconds)"
+                                       wrapText="true"
+                                       styleClass="detail-label"/>
+
+                                <Label fx:id="durationLabel"
+                                       text="-"
+                                       styleClass="detail-value"/>
+
+                            </VBox>
+
+                            <!-- Repetitions -->
+                            <VBox GridPane.columnIndex="1"
+                                  GridPane.rowIndex="0"
+                                  styleClass="detail-card">
+
+                                <Label text="Target repetitions"
+                                       wrapText="true"
+                                       styleClass="detail-label"/>
+
+                                <Label fx:id="repetitionsLabel"
+                                       text="-"
+                                       styleClass="detail-value"/>
+
+                            </VBox>
+
+                            <!-- Intensity -->
+                            <VBox GridPane.columnIndex="0"
+                                  GridPane.rowIndex="1"
+                                  styleClass="detail-card">
+
+                                <Label text="Intensity level"
+                                       wrapText="true"
+                                       styleClass="detail-label"/>
+
+                                <Label fx:id="intensityLevelLabel"
+                                       text="-"
+                                       styleClass="detail-value"/>
+
+                            </VBox>
+
+                            <!-- Safety threshold -->
+                            <VBox GridPane.columnIndex="1"
+                                  GridPane.rowIndex="1"
+                                  styleClass="detail-card">
+
+                                <Label text="Maximum safe HR (BPM)"
+                                       wrapText="true"
+                                       styleClass="detail-label"/>
+
+                                <Label fx:id="maxSafeHeartRateLabel"
+                                       text="-"
+                                       styleClass="detail-value"/>
+
+                            </VBox>
+
+                        </GridPane>
+
+                    </VBox>
+
+                </ScrollPane>
 
             </VBox>
 
