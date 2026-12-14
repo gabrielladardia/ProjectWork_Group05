@@ -383,6 +383,25 @@ class SessionMonitorControllerTest {
         Platform.runLater(verification);
 
         verification.get(10, TimeUnit.SECONDS);
+        controller.hideSafetyAlert();
+
+        FutureTask<Void> hideVerification = new FutureTask<>(() -> {
+
+            VBox alertBox = (VBox) loader.getNamespace()
+                    .get("safetyAlertBox");
+
+            assertFalse(alertBox.isVisible());
+            assertFalse(alertBox.isManaged());
+
+            assertEquals("",
+                    getLabelText(loader, "safetyAlertDetailsLabel"));
+
+            return null;
+        });
+
+        Platform.runLater(hideVerification);
+
+        hideVerification.get(10, TimeUnit.SECONDS);
     }
 
         /**
