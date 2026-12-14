@@ -86,21 +86,40 @@ public class SessionMonitorController implements TelemetryListener {
         painLabel.setText("-- / 10");
     }
     /**
-    * Displays the safety alert with the detected violation details.
-    *
-    * @param details the safety violation information
-    */
-   public void showSafetyAlert(String details) {
-       safetyAlertDetailsLabel.setText(details);
-       safetyAlertBox.setManaged(true);
-       safetyAlertBox.setVisible(true);
-   }
+     * Executes an action on the JavaFX Application Thread.
+     *
+     * @param action the action to execute
+     */
+    private void runOnFxThread(Runnable action) {
+
+        if (Platform.isFxApplicationThread()) {
+            action.run();
+        } else {
+            Platform.runLater(action);
+        }
+    }
+    /**
+     * Displays the safety alert with the detected violation details.
+     *
+     * @param details the safety violation information
+     */
+    public void showSafetyAlert(String details) {
+
+        runOnFxThread(() -> {
+            safetyAlertDetailsLabel.setText(details);
+            safetyAlertBox.setManaged(true);
+            safetyAlertBox.setVisible(true);
+        });
+    }
    /**
     * Hides the safety alert and clears its details.
-    */
-   public void hideSafetyAlert() {
-       safetyAlertBox.setVisible(false);
-       safetyAlertBox.setManaged(false);
-       safetyAlertDetailsLabel.setText("");
-   }
+     */
+    public void hideSafetyAlert() {
+
+        runOnFxThread(() -> {
+            safetyAlertBox.setVisible(false);
+            safetyAlertBox.setManaged(false);
+            safetyAlertDetailsLabel.setText("");
+        });
+    }
 }

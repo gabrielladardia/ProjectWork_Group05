@@ -26,6 +26,7 @@ import edu.unisa.telerehab.model.TherapyProtocol;
 import edu.unisa.telerehab.model.ProtocolExercise;
 import edu.unisa.telerehab.service.ProtocolSessionService;
 import javafx.scene.layout.VBox;
+import java.util.concurrent.atomic.AtomicReference;
 /**
  * 
  * Tests the visualization and update of physiological
@@ -348,7 +349,42 @@ class SessionMonitorControllerTest {
                     getLabelText(loader, "safetyAlertDetailsLabel"));
         });
     }
-    
+    @Test
+    void testSafetyAlertFromNonFxThread() throws Exception {
+
+        AtomicReference<FXMLLoader> loaderRef
+                = new AtomicReference<>();
+
+        runWithMonitor(loader -> loaderRef.set(loader));
+
+        FXMLLoader loader = loaderRef.get();
+
+        SessionMonitorController controller
+                = loader.getController();
+
+        assertFalse(Platform.isFxApplicationThread());
+
+        controller.showSafetyAlert("Heart Rate violation");
+
+        FutureTask<Void> verification = new FutureTask<>(() -> {
+
+            VBox alertBox = (VBox) loader.getNamespace()
+                    .get("safetyAlertBox");
+
+            assertTrue(alertBox.isVisible());
+            assertTrue(alertBox.isManaged());
+
+            assertEquals("Heart Rate violation",
+                    getLabelText(loader, "safetyAlertDetailsLabel"));
+
+            return null;
+        });
+
+        Platform.runLater(verification);
+
+        verification.get(10, TimeUnit.SECONDS);
+    }
+
         /**
      * Loads a new Session Monitor and executes the test
      * on the JavaFX Application Thread.
