@@ -11,6 +11,9 @@ import javafx.scene.control.Label;
 import edu.unisa.telerehab.service.TelemetryListener;
 import javafx.application.Platform;
 import javafx.scene.layout.VBox;
+import edu.unisa.telerehab.model.SafetyViolation;
+import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * Manages the visualization of physiological telemetry
@@ -122,4 +125,25 @@ public class SessionMonitorController implements TelemetryListener {
             safetyAlertDetailsLabel.setText("");
         });
     }
+    /**
+     * Receives the safety violations that caused the session to enter the
+     * Safety-Paused state.
+     *
+     * @param violations the detected safety violations
+     */
+    public void onSafetyPaused(List<SafetyViolation> violations) {
+
+        String details = violations.stream()
+                .map(SafetyViolation::getDescription)
+                .collect(Collectors.joining("\n"));
+
+        showSafetyAlert(details);
+    }
+    /**
+    * Clears the safety alert when the safety pause ends.
+    */
+   public void onSafetyPauseEnded() {
+
+       hideSafetyAlert();
+   }
 }
