@@ -7,6 +7,8 @@ import edu.unisa.medsim.ClinicalProfileType;
 import edu.unisa.telerehab.repository.ProtocolRepository;
 import edu.unisa.telerehab.repository.InMemoryProtocolRepository;
 import edu.unisa.telerehab.command.CommandHistory;
+import edu.unisa.telerehab.command.AddExerciseCommand;
+import edu.unisa.telerehab.command.RemoveExerciseCommand;
 import java.util.List;
 import java.util.Map;
 import java.util.IdentityHashMap;
@@ -94,39 +96,39 @@ public class ProtocolService {
     /**
      * Adds a rehabilitation exercise to the end of the protocol's exercise sequence.
      *
-     * The exercise is not added directly: an independent copy
-     * ({@link ProtocolExercise}) is created, so later changes to the original
-     * exercise do not affect the protocol.
+     * The operation is executed through {@link AddExerciseCommand}
+     * and recorded in the protocol's command history,
+     * allowing undo and redo operations.
+     *
+     * An independent copy ({@link ProtocolExercise}) is created,
+     * so later changes to the original exercise do not affect
+     * the exercise parameters stored in the protocol.
      *
      * @param protocol the therapy protocol to which the exercise is added
-     * @param exercise the rehabilitation exercise selected from the available ones
-     * @return the protocol exercise that was added to the protocol
-     * @throws IllegalArgumentException if the protocol is null or invalid,
-     *         or if the exercise is null or invalid
+     * @param exercise the rehabilitation exercise to add
+     * @return the protocol exercise that was added
+     * @throws IllegalArgumentException if the protocol or exercise is null or invalid
      */
     public ProtocolExercise addExerciseToProtocol(TherapyProtocol protocol,
             RehabilitationExercise exercise) {
 
-        //Validate the protocol
-        if (protocol == null || !protocol.isValid()) {
-            throw new IllegalArgumentException("Invalid therapy protocol.");
-        }
+        //Create the command for exercise addition
+        AddExerciseCommand command = new AddExerciseCommand(protocol, exercise);
 
-        //Validate the exercise
-        if (exercise == null || !exercise.isValid()) {
-            throw new IllegalArgumentException("Invalid rehabilitation exercise.");
-        }
+        //Execute and record the command in the protocol history
+        getOrCreateHistory(protocol).executeCommand(command);
 
-        //Create an independent copy and append it to the protocol
-        ProtocolExercise protocolExercise = new ProtocolExercise(exercise);
-        protocol.addExercise(protocolExercise);
-
-        return protocolExercise;
+        return command.getAddedExercise();
     }
+
 
     /**
      * Removes a selected exercise from a therapy protocol
      * without modifying the exercise library.
+     *
+     * The operation is executed through {@link RemoveExerciseCommand}
+     * and recorded in the protocol's command history,
+     * allowing undo and redo operations.
      *
      * @param protocol the therapy protocol to modify
      * @param exercise the protocol exercise to remove
@@ -136,20 +138,11 @@ public class ProtocolService {
     public void removeExerciseFromProtocol(TherapyProtocol protocol,
             ProtocolExercise exercise) {
 
-        //Validate the protocol
-        if (protocol == null || !protocol.isValid()) {
-            throw new IllegalArgumentException("Invalid therapy protocol.");
-        }
+        //Create the command for exercise removal
+        RemoveExerciseCommand command = new RemoveExerciseCommand(protocol, exercise);
 
-        //Check that an exercise is selected
-        if (exercise == null) {
-            throw new IllegalArgumentException("Invalid protocol exercise.");
-        }
-
-        //Remove only the selected protocol exercise
-        if (!protocol.removeExercise(exercise)) {
-            throw new IllegalArgumentException("Exercise not found in the protocol.");
-        }
+        //Execute and record the command in the protocol history
+        getOrCreateHistory(protocol).executeCommand(command);
     }
 
     /**

@@ -28,7 +28,7 @@ public class AddExerciseController {
     @FXML private ListView<ProtocolExercise> protocolExercisesList;
     @FXML private Button addExerciseButton;
 
-    private final ProtocolService protocolService = new ProtocolService();
+    private ProtocolService protocolService;
 
     /** The protocol being edited. */
     private TherapyProtocol protocol;
@@ -49,18 +49,29 @@ public class AddExerciseController {
     }
 
     /**
-     * Passes to the view the protocol to edit and the exercises that can be added.
+     * Passes to the view the protocol to edit, the exercises that can be added
+     * and the shared protocol service.
      * Must be called after loading the FXML, before showing the window.
      *
      * @param protocol the therapy protocol to edit
      * @param availableExercises the exercises the user can choose from
-     * @throws IllegalArgumentException if the protocol is null
+     * @param protocolService the shared protocol service
+     * @throws IllegalArgumentException if the protocol or service is null
      */
-    public void setData(TherapyProtocol protocol, List<RehabilitationExercise> availableExercises) {
+    public void setData(TherapyProtocol protocol,
+            List<RehabilitationExercise> availableExercises,
+            ProtocolService protocolService) {
+
         if (protocol == null) {
             throw new IllegalArgumentException("Therapy protocol is required.");
         }
+
+        if (protocolService == null) {
+            throw new IllegalArgumentException("Protocol service is required.");
+        }
+
         this.protocol = protocol;
+        this.protocolService = protocolService;
 
         protocolNameLabel.setText("Protocol: " + protocol.getName());
         availableExercisesList.getItems().setAll(

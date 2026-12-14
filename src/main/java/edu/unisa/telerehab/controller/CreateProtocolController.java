@@ -4,6 +4,7 @@ import edu.unisa.medsim.ClinicalProfileType;
 import edu.unisa.telerehab.model.TherapyProtocol;
 import edu.unisa.telerehab.model.ProtocolExercise;
 import edu.unisa.telerehab.service.ProtocolService;
+import edu.unisa.telerehab.service.ExerciseService;
 import edu.unisa.telerehab.view.ExerciseListCells;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -15,7 +16,6 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Label;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
-import edu.unisa.telerehab.service.ExerciseService;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 import javafx.stage.Modality;
@@ -39,9 +39,13 @@ public class CreateProtocolController {
     @FXML private Label selectedProtocolProfileLabel;
     @FXML private ListView<ProtocolExercise> protocolExercisesListView;
 
+    //Components used to manage protocol operation history
+    @FXML private Button undoButton;
+    @FXML private Button redoButton;
+
     private ProtocolService protocolService = new ProtocolService();
     private ExerciseService exerciseService;
-    
+
     /**
      * Initializes the protocol view and its components.
      */
@@ -84,6 +88,8 @@ public class CreateProtocolController {
      */
     private void showProtocolDetails(TherapyProtocol protocol) {
 
+        updateHistoryControls(protocol);
+
         //Clear the details when no protocol is selected
         if (protocol == null) {
             selectedProtocolNameLabel.setText("Name: -");
@@ -101,6 +107,18 @@ public class CreateProtocolController {
     }
 
     /**
+     * Updates the availability of undo and redo operations
+     * for the selected protocol.
+     *
+     * @param protocol the selected therapy protocol
+     */
+    private void updateHistoryControls(TherapyProtocol protocol) {
+
+        undoButton.setDisable(!protocolService.canUndo(protocol));
+        redoButton.setDisable(!protocolService.canRedo(protocol));
+    }
+
+    /**
      * Sets the shared protocol service.
      * @param protocolService the shared protocol service
      */
@@ -114,7 +132,7 @@ public class CreateProtocolController {
 
         refreshProtocolList();
     }
-    
+
     //Set the shared exercise service
     public void setExerciseService(ExerciseService exerciseService) {
         if (exerciseService == null) {
@@ -123,10 +141,10 @@ public class CreateProtocolController {
 
         this.exerciseService = exerciseService;
     }
+
     /**
      * Handles the creation of a new therapy protocol.
      */
-    
     @FXML
     private void onCreateProtocol() {
 
@@ -195,45 +213,46 @@ public class CreateProtocolController {
         alert.setContentText(message);
         alert.showAndWait();
     }
+
     /**
-    * Handles the removal of the selected exercise
-    * and refreshes the displayed protocol sequence.
-    */
-   @FXML
-   private void onRemoveExercise() {
-       // Retrieve the selected protocol.
-       TherapyProtocol protocol = protocolListView
-               .getSelectionModel().getSelectedItem();
+     * Handles the removal of the selected exercise
+     * and refreshes the displayed protocol sequence.
+     */
+    @FXML
+    private void onRemoveExercise() {
+        // Retrieve the selected protocol.
+        TherapyProtocol protocol = protocolListView
+                .getSelectionModel().getSelectedItem();
 
-       // Retrieve the selected protocol exercise.
-       ProtocolExercise exercise = protocolExercisesListView
-               .getSelectionModel().getSelectedItem();
-       try {
-           // Remove the exercise through the service.
-           protocolService.removeExerciseFromProtocol(protocol, exercise);
-           // Refresh the displayed protocol details.
-           showProtocolDetails(protocol);
+        // Retrieve the selected protocol exercise.
+        ProtocolExercise exercise = protocolExercisesListView
+                .getSelectionModel().getSelectedItem();
+        try {
+            // Remove the exercise through the service.
+            protocolService.removeExerciseFromProtocol(protocol, exercise);
+            // Refresh the displayed protocol details.
+            showProtocolDetails(protocol);
 
-       } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException e) {
 
-           showRemovalError(e.getMessage());
-       }
-   }
-   
-   /**
-    * Displays an error message when exercise removal fails.
-    *
-    * @param message the error message to display
-    */
-   private void showRemovalError(String message) {
+            showRemovalError(e.getMessage());
+        }
+    }
 
-       Alert alert = new Alert(Alert.AlertType.ERROR);
-       alert.setTitle("Removal failed");
-       alert.setHeaderText("Unable to remove exercise");
-       alert.setContentText(message);
-       alert.showAndWait();
-}
-   
+    /**
+     * Displays an error message when exercise removal fails.
+     *
+     * @param message the error message to display
+     */
+    private void showRemovalError(String message) {
+
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle("Removal failed");
+        alert.setHeaderText("Unable to remove exercise");
+        alert.setContentText(message);
+        alert.showAndWait();
+    }
+
     /**
      * Opens the exercise selection view for the selected protocol.
      */
@@ -256,9 +275,9 @@ public class CreateProtocolController {
             Stage stage = new Stage();
             stage.setScene(new Scene(loader.load()));
 
-            //Pass the selected protocol and available exercises
+            //Pass the selected protocol, available exercises and shared service
             AddExerciseController controller = loader.getController();
-            controller.setData(protocol, exerciseService.getAllExercises());
+            controller.setData(protocol, exerciseService.getAllExercises(), protocolService);
 
             //Display the exercise selection window
             stage.setTitle("Add Exercise to Protocol");
@@ -274,5 +293,42 @@ public class CreateProtocolController {
             alert.setContentText("Unable to open the exercise selection view.");
             alert.showAndWait();
         }
+    }
+
+    /**
+     * Undoes the most recent operation on the selected protocol.
+     */
+    @FXML
+    private void onUndo() {
+
+        TherapyProtocol protocol = protocolListView.getSelectionModel()
+                .getSelectedItem();
+
+        if (protocol == null) {
+            return;
+        }
+
+        protocolService.undo(protocol);
+
+        showProtocolDetails(protocol);
+    }
+
+    /**
+     * Redoes the most recently undone operation
+     * on the selected protocol.
+     */
+    @FXML
+    private void onRedo() {
+
+        TherapyProtocol protocol = protocolListView.getSelectionModel()
+                .getSelectedItem();
+
+        if (protocol == null) {
+            return;
+        }
+
+        protocolService.redo(protocol);
+
+        showProtocolDetails(protocol);
     }
 }
