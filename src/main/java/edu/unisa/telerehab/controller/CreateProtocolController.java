@@ -39,6 +39,10 @@ public class CreateProtocolController {
     @FXML private Label selectedProtocolProfileLabel;
     @FXML private ListView<ProtocolExercise> protocolExercisesListView;
 
+    //Components used to manage protocol operation history
+    @FXML private Button undoButton;
+    @FXML private Button redoButton;
+
     private ProtocolService protocolService = new ProtocolService();
     private ExerciseService exerciseService;
 
@@ -84,6 +88,8 @@ public class CreateProtocolController {
      */
     private void showProtocolDetails(TherapyProtocol protocol) {
 
+        updateHistoryControls(protocol);
+
         //Clear the details when no protocol is selected
         if (protocol == null) {
             selectedProtocolNameLabel.setText("Name: -");
@@ -98,6 +104,18 @@ public class CreateProtocolController {
 
         //Load associated exercises in execution order
         protocolExercisesListView.getItems().setAll(protocol.getExercises());
+    }
+
+    /**
+     * Updates the availability of undo and redo operations
+     * for the selected protocol.
+     *
+     * @param protocol the selected therapy protocol
+     */
+    private void updateHistoryControls(TherapyProtocol protocol) {
+
+        undoButton.setDisable(!protocolService.canUndo(protocol));
+        redoButton.setDisable(!protocolService.canRedo(protocol));
     }
 
     /**
@@ -275,5 +293,42 @@ public class CreateProtocolController {
             alert.setContentText("Unable to open the exercise selection view.");
             alert.showAndWait();
         }
+    }
+
+    /**
+     * Undoes the most recent operation on the selected protocol.
+     */
+    @FXML
+    private void onUndo() {
+
+        TherapyProtocol protocol = protocolListView.getSelectionModel()
+                .getSelectedItem();
+
+        if (protocol == null) {
+            return;
+        }
+
+        protocolService.undo(protocol);
+
+        showProtocolDetails(protocol);
+    }
+
+    /**
+     * Redoes the most recently undone operation
+     * on the selected protocol.
+     */
+    @FXML
+    private void onRedo() {
+
+        TherapyProtocol protocol = protocolListView.getSelectionModel()
+                .getSelectedItem();
+
+        if (protocol == null) {
+            return;
+        }
+
+        protocolService.redo(protocol);
+
+        showProtocolDetails(protocol);
     }
 }
