@@ -8,6 +8,7 @@ import edu.unisa.telerehab.repository.ProtocolRepository;
 import edu.unisa.telerehab.repository.InMemoryProtocolRepository;
 import edu.unisa.telerehab.command.CommandHistory;
 import edu.unisa.telerehab.command.AddExerciseCommand;
+import edu.unisa.telerehab.command.RemoveExerciseCommand;
 import java.util.List;
 import java.util.Map;
 import java.util.IdentityHashMap;
@@ -120,9 +121,14 @@ public class ProtocolService {
         return command.getAddedExercise();
     }
 
+
     /**
      * Removes a selected exercise from a therapy protocol
      * without modifying the exercise library.
+     *
+     * The operation is executed through {@link RemoveExerciseCommand}
+     * and recorded in the protocol's command history,
+     * allowing undo and redo operations.
      *
      * @param protocol the therapy protocol to modify
      * @param exercise the protocol exercise to remove
@@ -132,20 +138,11 @@ public class ProtocolService {
     public void removeExerciseFromProtocol(TherapyProtocol protocol,
             ProtocolExercise exercise) {
 
-        //Validate the protocol
-        if (protocol == null || !protocol.isValid()) {
-            throw new IllegalArgumentException("Invalid therapy protocol.");
-        }
+        //Create the command for exercise removal
+        RemoveExerciseCommand command = new RemoveExerciseCommand(protocol, exercise);
 
-        //Check that an exercise is selected
-        if (exercise == null) {
-            throw new IllegalArgumentException("Invalid protocol exercise.");
-        }
-
-        //Remove only the selected protocol exercise
-        if (!protocol.removeExercise(exercise)) {
-            throw new IllegalArgumentException("Exercise not found in the protocol.");
-        }
+        //Execute and record the command in the protocol history
+        getOrCreateHistory(protocol).executeCommand(command);
     }
 
     /**
