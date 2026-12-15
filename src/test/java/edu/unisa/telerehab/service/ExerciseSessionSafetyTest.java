@@ -597,5 +597,342 @@ class ExerciseSessionSafetyTest {
         assertEquals(List.of(spo2Violation),
                 listener.updates.get(0));
     }
-}
+    
+    /**
+     * Verifies that resumption is rejected while any
+     * monitored parameter remains outside its safety threshold.
+     */
+    @Test
+    void testUnsafeResumptionIsRejected() {
 
+        for (SafetyViolation violation : List.of(
+                heartRateViolation, painViolation, spo2Violation)) {
+
+            ExerciseSessionService service =
+                    new ExerciseSessionService(
+                            ExerciseSessionService.DEFAULT_SEED,
+                            (sample, ex) -> List.of(violation));
+
+            RecordingSafetyListener listener =
+                    new RecordingSafetyListener();
+
+            service.addSafetySessionListener(listener);
+
+            ExerciseSession session = service.startExercise(
+                    exercise, ClinicalProfileType.ATHLETIC);
+
+            assertFalse(service.canResumeSafely());
+
+            assertThrows(IllegalStateException.class,
+                    service::resumeAfterSafetyConfirmation);
+
+            assertEquals(SessionState.SAFETY_PAUSED,
+                    session.getState());
+
+            assertEquals(0, listener.endedCount);
+            assertTrue(service.isTelemetryActive());
+        }
+    }
+
+    /**
+     * Verifies that safe recovery requires explicit confirmation
+     * and that resumption preserves exercise and simulation state.
+     */
+    @Test
+    void testConfirmedResumePreservesSimulationState() {
+
+        ExerciseSessionService service =
+                new ExerciseSessionService(
+                        ExerciseSessionService.DEFAULT_SEED,
+                        (sample, ex) ->
+                                sample.getElapsedSeconds() == 5
+                                ? List.of(heartRateViolation)
+                                : List.of());
+
+        RecordingSafetyListener listener =
+                new RecordingSafetyListener();
+
+        service.addSafetySessionListener(listener);
+
+        PatientTelemetrySimulator reference =
+                new PatientTelemetrySimulator(
+                        ClinicalProfileType.ATHLETIC,
+                        ExerciseSessionService.DEFAULT_SEED);
+
+        ExerciseSession session = service.startExercise(
+                exercise, ClinicalProfileType.ATHLETIC);
+
+        int intensity = exercise.getIntensityLevel()
+                .getSimulatorIntensity();
+
+        service.advanceSession(4);
+        reference.step(4, intensity, false);
+
+        service.advanceSession(1);
+        reference.step(1, intensity, false);
+
+        assertFalse(service.canResumeSafely());
+
+        service.advanceSession(3);
+        reference.step(3, 0, true);
+
+        assertTrue(service.canResumeSafely());
+        assertEquals(SessionState.SAFETY_PAUSED, session.getState());
+        assertEquals(4, session.getElapsedSeconds());
+        assertEquals(0, listener.endedCount);
+
+        TelemetrySample beforeResume = service.getCurrentTelemetry();
+
+        service.resumeAfterSafetyConfirmation();
+
+        assertEquals(SessionState.RUNNING, session.getState());
+        assertSame(session, service.getCurrentSession());
+        assertEquals(4, session.getElapsedSeconds());
+        assertSame(beforeResume, service.getCurrentTelemetry());
+        assertTrue(service.isTelemetryActive());
+        assertTrue(service.getSafetyPauseViolations().isEmpty());
+        assertTrue(service.getCurrentSafetyViolations().isEmpty());
+        assertEquals(1, listener.endedCount);
+
+        TelemetrySample expected = reference.step(1, intensity, false);
+        TelemetrySample actual = service.advanceSession(1);
+
+        assertEquals(5, session.getElapsedSeconds());
+        assertEquals(expected.getElapsedSeconds(),
+                actual.getElapsedSeconds());
+        assertEquals(expected.getHeartRateBpm(),
+                actual.getHeartRateBpm(), 1e-9);
+        assertEquals(expected.getSpo2Percentage(),
+                actual.getSpo2Percentage(), 1e-9);
+        assertEquals(expected.getFatigueIndex(),
+                actual.getFatigueIndex(), 1e-9);
+        assertEquals(expected.getPainScore(),
+                actual.getPainScore());
+
+        assertThrows(IllegalStateException.class,
+                service::resumeAfterSafetyConfirmation);
+
+        assertEquals(1, listener.endedCount);
+    }
+
+    /**
+     * Verifies that safety conditions are revalidated
+     * immediately before confirmed resumption.
+     */
+    @Test
+    void testSafetyConditionsRevalidatedBeforeConfirmation() {
+
+        ExerciseSessionService service =
+                new ExerciseSessionService(
+                        ExerciseSessionService.DEFAULT_SEED,
+                        (sample, ex) -> {
+
+                            if (sample.getElapsedSeconds() == 0) {
+                                return List.of(heartRateViolation);
+                            }
+
+                            if (sample.getElapsedSeconds() >= 2) {
+                                return List.of(spo2Violation);
+                            }
+
+                            return List.of();
+                        });
+
+        RecordingSafetyListener listener =
+                new RecordingSafetyListener();
+
+        service.addSafetySessionListener(listener);
+
+        ExerciseSession session = service.startExercise(
+                exercise, ClinicalProfileType.ATHLETIC);
+
+        service.advanceSession(1);
+
+        // The clinician requests resumption.
+        assertTrue(service.canResumeSafely());
+
+        // A new violation appears before confirmation.
+        service.advanceSession(1);
+
+        assertThrows(IllegalStateException.class,
+                service::resumeAfterSafetyConfirmation);
+
+        assertFalse(service.canResumeSafely());
+        assertEquals(SessionState.SAFETY_PAUSED, session.getState());
+        assertEquals(List.of(spo2Violation),
+                service.getCurrentSafetyViolations());
+        assertEquals(0, listener.endedCount);
+    }
+    
+    /**
+     * Verifies that invalid telemetry prevents safety resumption.
+     */
+    @Test
+    void testInvalidTelemetryPreventsResumption() {
+
+        ExerciseSessionService service =
+                new ExerciseSessionService(
+                        ExerciseSessionService.DEFAULT_SEED,
+                        (sample, ex) ->
+                                sample.getElapsedSeconds() == 0
+                                ? List.of(heartRateViolation)
+                                : List.of());
+
+        ExerciseSession session = service.startExercise(
+                exercise, ClinicalProfileType.ATHLETIC);
+
+        TelemetrySample[] invalidSamples = {
+            new TelemetrySample(1, Double.NaN, 98, 1, 0),
+            new TelemetrySample(1, 80, 105, 1, 0),
+            new TelemetrySample(1, 80, 98, 1, 11)
+        };
+
+        for (TelemetrySample sample : invalidSamples) {
+
+            session.updateTelemetry(sample);
+
+            assertFalse(service.canResumeSafely());
+
+            assertThrows(IllegalStateException.class,
+                    service::resumeAfterSafetyConfirmation);
+
+            assertEquals(SessionState.SAFETY_PAUSED,
+                    session.getState());
+        }
+    }
+    
+    /**
+     * Verifies that confirmed resumption requires
+     * an active safety-paused session.
+     */
+    @Test
+    void testConfirmedResumeWithoutSafetyPauseIsRejected() {
+
+        ExerciseSessionService service =
+                new ExerciseSessionService(
+                        ExerciseSessionService.DEFAULT_SEED,
+                        (sample, ex) -> List.of());
+
+        assertFalse(service.canResumeSafely());
+
+        assertThrows(IllegalStateException.class,
+                service::resumeAfterSafetyConfirmation);
+
+        ExerciseSession session = service.startExercise(
+                exercise, ClinicalProfileType.ATHLETIC);
+
+        assertFalse(service.canResumeSafely());
+
+        service.pauseSession();
+
+        assertFalse(service.canResumeSafely());
+
+        assertThrows(IllegalStateException.class,
+                service::resumeAfterSafetyConfirmation);
+
+        // Ordinary resumption remains unaffected.
+        service.resumeSession();
+
+        assertEquals(SessionState.RUNNING, session.getState());
+    } 
+    
+    /**
+     * Verifies that protocol resumption notifications
+     * are deferred until explicit event publication.
+     */
+    @Test
+    void testProtocolConfirmedResumeNotificationIsDeferred() {
+
+        ExerciseSessionService service =
+                new ExerciseSessionService(
+                        ExerciseSessionService.DEFAULT_SEED,
+                        (sample, ex) ->
+                                sample.getElapsedSeconds() == 0
+                                ? List.of(heartRateViolation)
+                                : List.of());
+
+        RecordingSafetyListener listener =
+                new RecordingSafetyListener();
+
+        service.addSafetySessionListener(listener);
+
+        ExerciseSession session = service.startProtocolExercise(
+                exercise, ClinicalProfileType.ATHLETIC);
+
+        service.publishPendingSafetyEvents();
+
+        service.advanceSession(1);
+        service.publishPendingSafetyEvents();
+
+        assertTrue(service.canResumeSafely());
+
+        service.resumeAfterSafetyConfirmation();
+
+        assertEquals(SessionState.RUNNING, session.getState());
+        assertEquals(0, listener.endedCount);
+
+        service.publishPendingSafetyEvents();
+        service.publishPendingSafetyEvents();
+
+        assertEquals(1, listener.endedCount);
+    }   
+    
+    /**
+     * Verifies confirmed safety resumption using the real
+     * telemetry simulator and the default safety detector.
+     */
+    @Test
+    void testConfirmedResumeWithDefaultDetector() {
+
+        ExerciseSessionService service =
+                new ExerciseSessionService();
+
+        RehabilitationExercise cardiacExercise =
+                new RehabilitationExercise(
+                        "Knee Extension", "Knee",
+                        60, null, IntensityLevel.MEDIUM, 120);
+
+        RecordingSafetyListener listener =
+                new RecordingSafetyListener();
+
+        service.addSafetySessionListener(listener);
+
+        ExerciseSession session = service.startExercise(
+                cardiacExercise, ClinicalProfileType.CARDIAC_REHAB);
+
+        service.advanceSession(10);
+
+        assertEquals(SessionState.SAFETY_PAUSED, session.getState());
+        assertFalse(service.canResumeSafely());
+
+        int progressBeforeRecovery = session.getElapsedSeconds();
+
+        // Generate recovery telemetry within a bounded simulation time.
+        final int MAX_RECOVERY_SECONDS = 120;
+
+        for (int i = 0; i < MAX_RECOVERY_SECONDS
+                && !service.canResumeSafely(); i++) {
+            service.advanceSession(1);
+        }
+
+        assertTrue(service.canResumeSafely(),
+                "Safety conditions were not restored within the recovery limit.");
+
+        assertTrue(service.canResumeSafely());
+        assertEquals(SessionState.SAFETY_PAUSED, session.getState());
+        assertEquals(progressBeforeRecovery, session.getElapsedSeconds());
+        assertEquals(0, listener.endedCount);
+
+        TelemetrySample beforeResume = service.getCurrentTelemetry();
+
+        service.resumeAfterSafetyConfirmation();
+
+        assertEquals(SessionState.RUNNING, session.getState());
+        assertEquals(progressBeforeRecovery, session.getElapsedSeconds());
+        assertSame(beforeResume, service.getCurrentTelemetry());
+        assertTrue(service.isTelemetryActive());
+        assertEquals(1, listener.endedCount);
+        assertTrue(service.getSafetyPauseViolations().isEmpty());
+        assertTrue(service.getCurrentSafetyViolations().isEmpty());
+    }
+}

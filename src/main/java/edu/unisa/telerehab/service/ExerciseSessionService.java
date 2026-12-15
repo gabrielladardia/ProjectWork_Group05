@@ -301,6 +301,78 @@ public class ExerciseSessionService {
     } 
     
     /**
+     * Checks whether a safety-paused session can be resumed
+     * according to its latest physiological telemetry.
+     *
+     * @return true if valid telemetry is available and no
+     *         safety violations are detected
+     */
+    public boolean canResumeSafely() {
+
+        if (currentSession == null
+                || currentSession.getState() != SessionState.SAFETY_PAUSED
+                || !isTelemetryActive()) {
+            return false;
+        }
+
+        TelemetrySample sample = getCurrentTelemetry();
+
+        if (!isValidTelemetrySample(sample)) {
+            return false;
+        }
+
+        return safetyViolationDetector.evaluate(
+                sample, currentSession.getExercise()).isEmpty();
+    } 
+    
+    /**
+     * Checks whether the telemetry sample contains valid values.
+     *
+     * @param sample the telemetry sample to validate
+     * @return true if the sample is available and valid
+     */
+    private boolean isValidTelemetrySample(TelemetrySample sample) {
+
+        return sample != null
+                && sample.getElapsedSeconds() >= 0
+                && Double.isFinite(sample.getHeartRateBpm())
+                && sample.getHeartRateBpm() > 0
+                && Double.isFinite(sample.getSpo2Percentage())
+                && sample.getSpo2Percentage() >= 0
+                && sample.getSpo2Percentage() <= 100
+                && Double.isFinite(sample.getFatigueIndex())
+                && sample.getFatigueIndex() >= 0
+                && sample.getFatigueIndex() <= 10
+                && sample.getPainScore() >= 0
+                && sample.getPainScore() <= 10;
+    }    
+    
+    /**
+     * Resumes a safety-paused session following explicit
+     * clinical confirmation and successful safety validation.
+     *
+     * <p>Preserves exercise progress and physiological
+     * simulation state.</p>
+     *
+     * @throws IllegalStateException if resumption is not permitted
+     */
+    public void resumeAfterSafetyConfirmation() {
+
+        if (!canResumeSafely()) {
+            throw new IllegalStateException(
+                    "Safety conditions do not allow resumption.");
+        }
+
+        currentSession.resumeAfterSafetyConfirmation();
+
+        safetyPauseViolations = List.of();
+        currentSafetyViolations = List.of();
+
+        queueSafetyEvent(
+                SafetySessionListener::onSafetyPauseEnded);
+    }    
+    
+    /**
      * Stops the current exercise session while preserving its
      * progress and terminating telemetry simulation.
      *

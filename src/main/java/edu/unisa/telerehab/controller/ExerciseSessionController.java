@@ -17,6 +17,7 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.ProgressBar;
 import javafx.util.Duration;
 import edu.unisa.telerehab.model.SessionState;
+import javafx.scene.control.ButtonType;
 
 /**
  * Manages the execution of a single rehabilitation exercise
@@ -159,23 +160,81 @@ public class ExerciseSessionController {
     }    
 
     /**
-     * Resumes the current exercise session and its timer.
+     * Resumes an ordinarily paused exercise or requests
+     * clinical confirmation for a safety-paused exercise.
      */
     @FXML
     private void onResumeExercise() {
 
         try {
+            ExerciseSession session =
+                    sessionService.getCurrentSession();
+
+            if (session != null
+                    && session.getState() == SessionState.SAFETY_PAUSED) {
+
+                requestSafetyResumption(session);
+                return;
+            }
+
             sessionService.resumeSession();
             timeline.play();
 
-            ExerciseSession session = sessionService.getCurrentSession();
-            updateSessionView(session);
+            updateSessionView(sessionService.getCurrentSession());
 
         } catch (IllegalStateException e) {
             showWarning(e.getMessage());
         }
     }
     
+    /**
+     * Requests explicit clinical confirmation after validating
+     * the current safety conditions.
+     *
+     * Recovery telemetry continues while confirmation is pending.
+     *
+     * @param session the safety-paused exercise session
+     */
+    private void requestSafetyResumption(ExerciseSession session) {
+
+        if (!sessionService.canResumeSafely()) {
+            showWarning(
+                    "Safety conditions do not allow resumption.");
+            return;
+        }
+
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+
+        alert.setTitle("Clinical Confirmation");
+        alert.setHeaderText("Resume exercise after safety pause");
+        alert.setContentText(
+                "All monitored parameters are currently within "
+                + "their safety thresholds.\n\n"
+                + "Do you authorize the patient to resume "
+                + "the exercise?");
+
+        boolean confirmed = alert.showAndWait()
+                .filter(ButtonType.OK::equals)
+                .isPresent();
+
+        if (!confirmed) {
+            return;
+        }
+
+        if (sessionService.getCurrentSession() != session
+                || session.getState() != SessionState.SAFETY_PAUSED) {
+
+            showWarning("The session is no longer safety-paused.");
+            return;
+        }
+
+        sessionService.resumeAfterSafetyConfirmation();
+
+        timeline.play();
+
+        updateSessionView(session);
+    }
+
     /**
      * Stops the current exercise session and its timer.
      */
@@ -262,13 +321,14 @@ public class ExerciseSessionController {
         boolean running = state == SessionState.RUNNING;
         boolean paused = state == SessionState.PAUSED;
         boolean active = sessionService.hasActiveSession();
+        boolean safetyPaused = state == SessionState.SAFETY_PAUSED;
 
         exerciseListView.setDisable(active);
         patientProfileComboBox.setDisable(active);
         startButton.setDisable(active);
 
         pauseButton.setDisable(!running);
-        resumeButton.setDisable(!paused);
+        resumeButton.setDisable(!paused && !safetyPaused);
         stopButton.setDisable(!active);
         skipButton.setDisable(!running);
     }

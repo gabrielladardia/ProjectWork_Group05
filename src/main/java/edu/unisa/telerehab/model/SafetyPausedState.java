@@ -31,5 +31,10 @@ final class SafetyPausedState implements ExerciseState {
     public boolean isActive() {
         return true;
     }
+    
+    @Override
+    public ExerciseState resumeAfterSafetyConfirmation() {
+        return new RunningState();
+    }    
 }
 
