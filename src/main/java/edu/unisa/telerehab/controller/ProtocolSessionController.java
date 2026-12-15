@@ -461,7 +461,7 @@ public class ProtocolSessionController {
             int elapsed = exerciseSession.getElapsedSeconds();
             int duration = exerciseSession.isDurationBased() ? exerciseSession.getTarget() : exerciseSession.getTarget() * ExerciseSession.SECONDS_PER_REPETITION;
 
-            int remaining = Math.max(0, duration - elapsed);
+            int remaining = exerciseSession.getRemainingExecutionSeconds();
 
             countdownLabel.setText(String.format(Locale.US, "%02d:%02d", remaining / 60, remaining % 60));
 
