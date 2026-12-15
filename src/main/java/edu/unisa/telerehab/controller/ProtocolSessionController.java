@@ -37,6 +37,12 @@ import javafx.util.Duration;
 /**
  * Manages the execution of a therapy protocol
  * (ProtocolSessionView.fxml).
+ *
+ * <p>When the current exercise is suspended because of a safety violation,
+ * the protocol is displayed in the Safety-Paused state: the timer keeps running
+ * to publish recovery telemetry, the progress is preserved and only the
+ * operations permitted during a safety pause are available.</p>
+ *
  * @author alisiaromano
  */
 public class ProtocolSessionController {
@@ -77,7 +83,7 @@ public class ProtocolSessionController {
     private ExerciseSessionService exerciseSessionService;
     private ExerciseService exerciseService;
 
-    /** Advances the protocol session every TICK_SECONDS. */
+    /** Advances the protocol, or its recovery telemetry while safety-paused, every TICK_SECONDS. */
     private Timeline timeline;
 
     /**
@@ -178,8 +184,8 @@ public class ProtocolSessionController {
 
         try {
 
-            //Register the Session Monitor as a telemetry observer
-            exerciseSessionService.addTelemetryListener(sessionMonitorController);
+            //Register the Session Monitor before the start: the initial telemetry may already be unsafe
+            registerMonitorListeners();
 
             //Create and start the protocol session
             ProtocolSession session = protocolSessionService.startProtocol(protocol);
@@ -199,7 +205,7 @@ public class ProtocolSessionController {
 
         } catch (IllegalArgumentException | IllegalStateException e) {
 
-            exerciseSessionService.removeTelemetryListener(sessionMonitorController);
+            unregisterMonitorListeners();
 
             showWarning(e.getMessage());
         }
@@ -243,16 +249,18 @@ public class ProtocolSessionController {
 
     /**
      * Stops the current protocol session and its timer.
+     * If the protocol was safety-paused, the monitor is removed only after
+     * receiving the notification of the end of the safety pause.
      */
     @FXML
     private void onStopProtocol() {
 
         try {
+            //Publishes the end of the safety pause, if any, to the registered monitor
             protocolSessionService.stopSession();
             timeline.stop();
 
-            exerciseSessionService.removeTelemetryListener(
-                    sessionMonitorController);
+            unregisterMonitorListeners();
 
             ProtocolSession session = protocolSessionService.getCurrentSession();
             updateSessionView(session);
@@ -275,7 +283,7 @@ public class ProtocolSessionController {
 
             if (session.getState() == SessionState.COMPLETED) {
                 timeline.stop();
-                exerciseSessionService.removeTelemetryListener(sessionMonitorController);
+                unregisterMonitorListeners();
                 showInformation("Protocol completed.");
             } else {
                 timeline.playFromStart();
@@ -319,6 +327,8 @@ public class ProtocolSessionController {
     }
     /**
      * Advances the protocol and updates the view.
+     * While the protocol is safety-paused the timer keeps running:
+     * only recovery telemetry is generated and the progress does not change.
      */
     private void onTick() {
 
@@ -332,7 +342,7 @@ public class ProtocolSessionController {
 
             timeline.stop();
 
-            exerciseSessionService.removeTelemetryListener(sessionMonitorController);
+            unregisterMonitorListeners();
 
             showInformation("Protocol completed.");
         }
@@ -478,7 +488,9 @@ public class ProtocolSessionController {
 
         boolean running = state == SessionState.RUNNING;
         boolean paused = state == SessionState.PAUSED;
-        boolean active = running || paused;
+
+        //Running, paused or safety-paused: during a safety pause only stop is permitted
+        boolean active = protocolSessionService.hasActiveSession();
 
         protocolListView.setDisable(active);
         startButton.setDisable(active);
@@ -490,6 +502,40 @@ public class ProtocolSessionController {
         removeExerciseButton.setDisable(!running
                 || upcomingExercisesListView.getItems().isEmpty());
     }    
+
+    /**
+     * Registers the Session Monitor for telemetry and safety events.
+     * The monitor stays registered for the whole protocol, including safety pauses.
+     */
+    private void registerMonitorListeners() {
+        exerciseSessionService.addTelemetryListener(sessionMonitorController);
+        exerciseSessionService.addSafetySessionListener(sessionMonitorController);
+    }
+
+    /**
+     * Unregisters the Session Monitor when the protocol ends or fails to start.
+     */
+    private void unregisterMonitorListeners() {
+        exerciseSessionService.removeTelemetryListener(sessionMonitorController);
+        exerciseSessionService.removeSafetySessionListener(sessionMonitorController);
+    }
+
+    /**
+     * Returns the label displayed for the current exercise of the protocol.
+     */
+    private static String currentExerciseStatus(SessionState state) {
+
+        switch (state) {
+            case PAUSED:
+                return "Paused";
+            case SAFETY_PAUSED:
+                return "Safety pause";
+            case STOPPED:
+                return "Stopped";
+            default:
+                return "Running";
+        }
+    }
 
     /**
      * Enables or disables the exercise addition controls.
@@ -574,8 +620,9 @@ public class ProtocolSessionController {
 
            } else if (i == currentIndex) {
 
-               color = "#4682B4";
-               status = session.getState() == SessionState.PAUSED ? "Paused" : session.getState() == SessionState.STOPPED ? "Stopped" : "Running";
+               //Highlight the exercise suspended for safety reasons
+               color = session.getState() == SessionState.SAFETY_PAUSED ? "#C0392B" : "#4682B4";
+               status = currentExerciseStatus(session.getState());
                progress = currentProgress;
 
            } else {
