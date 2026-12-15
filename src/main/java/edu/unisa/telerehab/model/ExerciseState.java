@@ -42,6 +42,17 @@ interface ExerciseState {
         throw new IllegalStateException(
                 "The session is not paused.");
     }
+    
+    /**
+     * Resumes execution following clinical authorization.
+     *
+     * @return the next execution state
+     * @throws IllegalStateException if the session is not safety-paused
+     */
+    default ExerciseState resumeAfterSafetyConfirmation() {
+        throw new IllegalStateException(
+                "The session is not safety-paused.");
+    }    
 
     default ExerciseState stop() {
         throw new IllegalStateException(

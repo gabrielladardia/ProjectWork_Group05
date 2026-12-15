@@ -542,5 +542,67 @@ class ExerciseSessionTest {
         assertEquals(SessionState.STOPPED, stopped.getState());
         assertEquals(SessionState.COMPLETED, completed.getState());
         assertEquals(SessionState.SKIPPED, skipped.getState());
+    }   
+    
+    /**
+     * Verifies that confirmed safety resumption preserves
+     * elapsed time and completed repetitions.
+     */
+    @Test
+    void testConfirmedSafetyResumePreservesProgress() {
+
+        ExerciseSession session =
+                startedSession(repetitionExercise());
+
+        session.advance(7);
+        session.safetyPause();
+
+        session.resumeAfterSafetyConfirmation();
+
+        assertEquals(SessionState.RUNNING, session.getState());
+        assertEquals(7, session.getElapsedSeconds());
+        assertEquals(2, session.getCompletedRepetitions());
+        assertTrue(session.isActive());
+
+        session.advance(2);
+
+        assertEquals(9, session.getElapsedSeconds());
+        assertEquals(3, session.getCompletedRepetitions());
+    }
+
+    /**
+     * Verifies that confirmed safety resumption is rejected
+     * in every state other than SAFETY_PAUSED.
+     */
+    @Test
+    void testConfirmedResumeRequiresSafetyPausedState() {
+
+        ExerciseSession idle = new ExerciseSession(
+                durationExercise(), ClinicalProfileType.ATHLETIC);
+
+        ExerciseSession running = startedSession(durationExercise());
+
+        ExerciseSession paused = startedSession(durationExercise());
+        paused.pause();
+
+        ExerciseSession stopped = startedSession(durationExercise());
+        stopped.stop();
+
+        ExerciseSession completed = startedSession(durationExercise());
+        completed.advance(DURATION_SECONDS);
+
+        ExerciseSession skipped = startedSession(durationExercise());
+        skipped.skip();
+
+        for (ExerciseSession session : new ExerciseSession[]{
+                idle, running, paused, stopped, completed, skipped}) {
+
+            SessionState previousState = session.getState();
+
+            assertThrows(IllegalStateException.class,
+                    session::resumeAfterSafetyConfirmation);
+
+            assertEquals(previousState, session.getState());
+        }
     }    
 }
