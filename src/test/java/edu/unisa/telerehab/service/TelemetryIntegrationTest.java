@@ -20,7 +20,10 @@ class TelemetryIntegrationTest {
     private static final int DURATION_SECONDS = 60;
     private static final double DELTA = 1e-9;
 
-    private final ExerciseSessionService service = new ExerciseSessionService();
+    private final ExerciseSessionService service =
+        new ExerciseSessionService(
+                ExerciseSessionService.DEFAULT_SEED,
+                (sample, exercise) -> List.of());
 
     private RehabilitationExercise exercise(IntensityLevel intensity) {
         return new RehabilitationExercise("Stationary Bike", "Cardio",

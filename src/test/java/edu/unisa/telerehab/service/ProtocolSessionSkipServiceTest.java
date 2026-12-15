@@ -9,6 +9,7 @@ import edu.unisa.medsim.TelemetrySample;
 import edu.unisa.telerehab.model.*;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
+import java.util.List;
 
 /**
  * Tests protocol exercise skipping and telemetry continuity
@@ -19,7 +20,9 @@ import static org.junit.jupiter.api.Assertions.*;
 class ProtocolSessionSkipServiceTest {
 
     private final ExerciseSessionService exerciseService =
-            new ExerciseSessionService();
+        new ExerciseSessionService(
+                ExerciseSessionService.DEFAULT_SEED,
+                (sample, exercise) -> List.of());
 
     private final ProtocolSessionService protocolService =
             new ProtocolSessionService(exerciseService);
