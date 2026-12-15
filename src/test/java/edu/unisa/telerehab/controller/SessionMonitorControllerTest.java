@@ -26,6 +26,10 @@ import edu.unisa.telerehab.model.TherapyProtocol;
 import edu.unisa.telerehab.model.ProtocolExercise;
 import edu.unisa.telerehab.service.ProtocolSessionService;
 import javafx.scene.layout.VBox;
+import java.util.concurrent.atomic.AtomicReference;
+import edu.unisa.telerehab.model.SafetyViolation;
+import edu.unisa.telerehab.model.SafetyParameter;
+import java.util.List;
 /**
  * 
  * Tests the visualization and update of physiological
@@ -348,7 +352,175 @@ class SessionMonitorControllerTest {
                     getLabelText(loader, "safetyAlertDetailsLabel"));
         });
     }
-    
+    @Test
+    void testSafetyAlertFromNonFxThread() throws Exception {
+
+        AtomicReference<FXMLLoader> loaderRef
+                = new AtomicReference<>();
+
+        runWithMonitor(loader -> loaderRef.set(loader));
+
+        FXMLLoader loader = loaderRef.get();
+
+        SessionMonitorController controller
+                = loader.getController();
+
+        assertFalse(Platform.isFxApplicationThread());
+
+        controller.showSafetyAlert("Heart Rate violation");
+
+        FutureTask<Void> verification = new FutureTask<>(() -> {
+
+            VBox alertBox = (VBox) loader.getNamespace()
+                    .get("safetyAlertBox");
+
+            assertTrue(alertBox.isVisible());
+            assertTrue(alertBox.isManaged());
+
+            assertEquals("Heart Rate violation",
+                    getLabelText(loader, "safetyAlertDetailsLabel"));
+
+            return null;
+        });
+
+        Platform.runLater(verification);
+
+        verification.get(10, TimeUnit.SECONDS);
+        controller.hideSafetyAlert();
+
+        FutureTask<Void> hideVerification = new FutureTask<>(() -> {
+
+            VBox alertBox = (VBox) loader.getNamespace()
+                    .get("safetyAlertBox");
+
+            assertFalse(alertBox.isVisible());
+            assertFalse(alertBox.isManaged());
+
+            assertEquals("",
+                    getLabelText(loader, "safetyAlertDetailsLabel"));
+
+            return null;
+        });
+
+        Platform.runLater(hideVerification);
+
+        hideVerification.get(10, TimeUnit.SECONDS);
+    }
+    @Test
+    void testOnSafetyPausedWithSingleViolation() throws Exception {
+
+        runWithMonitor(loader -> {
+
+            SessionMonitorController controller
+                    = loader.getController();
+
+            SafetyViolation violation = new SafetyViolation(
+                    SafetyParameter.HEART_RATE, 155, 140);
+
+            controller.onSafetyPaused(List.of(violation));
+
+            VBox alertBox = (VBox) loader.getNamespace()
+                    .get("safetyAlertBox");
+
+            assertTrue(alertBox.isVisible());
+            assertTrue(alertBox.isManaged());
+
+            assertEquals(
+                    "Heart rate: 155 BPM (safety threshold: 140 BPM)",
+                    getLabelText(loader, "safetyAlertDetailsLabel"));
+        });
+    }
+    @Test
+    void testOnSafetyPausedWithMultipleViolations() throws Exception {
+
+        runWithMonitor(loader -> {
+
+            SessionMonitorController controller
+                    = loader.getController();
+
+            List<SafetyViolation> violations = List.of(
+                    new SafetyViolation(
+                            SafetyParameter.HEART_RATE, 155, 140),
+                    new SafetyViolation(
+                            SafetyParameter.SPO2, 88, 90),
+                    new SafetyViolation(
+                            SafetyParameter.PAIN_SCORE, 9, 8)
+            );
+
+            controller.onSafetyPaused(violations);
+
+            VBox alertBox = (VBox) loader.getNamespace()
+                    .get("safetyAlertBox");
+
+            assertTrue(alertBox.isVisible());
+            assertTrue(alertBox.isManaged());
+
+            String expected
+                    = "Heart rate: 155 BPM (safety threshold: 140 BPM)\n"
+                    + "SpO\u2082: 88% (safety threshold: 90%)\n"
+                    + "Pain score: 9/10 (safety threshold: 8/10)";
+
+            assertEquals(expected,
+                    getLabelText(loader, "safetyAlertDetailsLabel"));
+        });
+    }
+
+    @Test
+    void testSafetyAlertPersistsAfterTelemetryRecovery() throws Exception {
+
+        runWithMonitor(loader -> {
+
+            SessionMonitorController controller
+                    = loader.getController();
+
+            SafetyViolation violation = new SafetyViolation(
+                    SafetyParameter.HEART_RATE, 155, 140);
+
+            controller.onSafetyPaused(List.of(violation));
+
+            TelemetrySample recoveredSample = new TelemetrySample(
+                    10, 95.0, 98.0, 3.25, 2);
+
+            controller.onTelemetryUpdate(recoveredSample);
+
+            VBox alertBox = (VBox) loader.getNamespace()
+                    .get("safetyAlertBox");
+
+            assertTrue(alertBox.isVisible());
+            assertTrue(alertBox.isManaged());
+
+            assertEquals(
+                    violation.getDescription(),
+                    getLabelText(loader, "safetyAlertDetailsLabel"));
+        });
+    }
+    @Test
+    void testOnSafetyPauseEnded() throws Exception {
+
+        runWithMonitor(loader -> {
+
+            SessionMonitorController controller
+                    = loader.getController();
+
+            SafetyViolation violation = new SafetyViolation(
+                    SafetyParameter.HEART_RATE, 155, 140);
+
+            controller.onSafetyPaused(List.of(violation));
+
+            VBox alertBox = (VBox) loader.getNamespace()
+                    .get("safetyAlertBox");
+
+            assertTrue(alertBox.isVisible());
+
+            controller.onSafetyPauseEnded();
+
+            assertFalse(alertBox.isVisible());
+            assertFalse(alertBox.isManaged());
+
+            assertEquals("",
+                    getLabelText(loader, "safetyAlertDetailsLabel"));
+        });
+    }
         /**
      * Loads a new Session Monitor and executes the test
      * on the JavaFX Application Thread.

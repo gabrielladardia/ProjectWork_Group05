@@ -118,7 +118,12 @@ public class TelerehabApplication extends Application {
 
         //Display the main window
         stage.setTitle("Telerehabilitation & Biofeedback Session Manager");
-        stage.setScene(new Scene(tabPane, 900, 600));
+        Scene scene = new Scene(tabPane, 900, 600);
+        scene.getStylesheets().add(
+                getClass().getResource(
+                        "/edu/unisa/telerehab/view/Application.css")
+                        .toExternalForm());
+        stage.setScene(scene);
         stage.show();
     }
 

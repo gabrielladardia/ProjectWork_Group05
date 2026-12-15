@@ -1,0 +1,230 @@
+
+/* Global application theme */
+.root {
+    -fx-font-family: "System";
+    -fx-font-size: 13px;
+    -fx-background-color: #EAF6FF;
+    -fx-accent: #3182B8;
+    -fx-focus-color: #75BDE8;
+    -fx-faint-focus-color: transparent;
+}
+
+/* Navigation */
+.tab-pane {
+    -fx-background-color: #EAF6FF;
+    -fx-tab-min-height: 42px;
+}
+
+.tab-pane > .tab-header-area > .tab-header-background {
+    -fx-background-color: #D5EDFC;
+}
+
+.tab-pane .tab {
+    -fx-background-color: transparent;
+    -fx-background-radius: 8 8 0 0;
+    -fx-padding: 7 15;
+}
+
+.tab-pane .tab:selected {
+    -fx-background-color: #FFFFFF;
+}
+
+.tab-pane .tab .tab-label {
+    -fx-text-fill: #477D9D;
+    -fx-font-weight: bold;
+}
+
+.tab-pane .tab:selected .tab-label {
+    -fx-text-fill: #163D59;
+}
+
+/* General text */
+.label {
+    -fx-text-fill: #163D59;
+}
+
+/* Buttons */
+.button {
+    -fx-background-color: #D5EDFC;
+    -fx-background-radius: 8;
+    -fx-text-fill: #163D59;
+    -fx-font-weight: bold;
+    -fx-padding: 8 16;
+    -fx-cursor: hand;
+}
+
+.button:hover {
+    -fx-background-color: #B9DDF5;
+}
+
+.button:pressed {
+    -fx-background-color: #95CBEF;
+}
+
+.button:disabled {
+    -fx-opacity: 0.45;
+}
+
+/* Input fields */
+.text-field,
+.text-area,
+.combo-box {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 8;
+    -fx-border-color: #B9DDF5;
+    -fx-border-radius: 8;
+    -fx-padding: 5;
+}
+
+.text-field:focused,
+.combo-box:focused {
+    -fx-border-color: #3182B8;
+}
+
+/* Lists */
+.list-view {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 10;
+    -fx-border-color: #B9DDF5;
+    -fx-border-radius: 10;
+    -fx-padding: 5;
+}
+
+.list-cell {
+    -fx-background-color: #FFFFFF;
+    -fx-text-fill: #163D59;
+    -fx-padding: 9;
+}
+
+.list-cell:filled:odd {
+    -fx-background-color: #F4FAFF;
+}
+
+.list-cell:filled:selected {
+    -fx-background-color: #D5EDFC;
+    -fx-text-fill: #163D59;
+}
+
+/* Scroll panes */
+.scroll-pane {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+.scroll-pane > .viewport {
+    -fx-background-color: transparent;
+}
+
+/* Progress bars */
+.progress-bar > .track {
+    -fx-background-color: #D5EDFC;
+    -fx-background-radius: 8;
+}
+
+.progress-bar > .bar {
+    -fx-background-color: #3182B8;
+    -fx-background-radius: 8;
+    -fx-padding: 5;
+}
+/* Compact navigation */
+.tab-pane {
+    -fx-tab-min-height: 30px;
+}
+
+.tab-pane .tab {
+    -fx-padding: 5 14;
+}
+
+/* Compact buttons */
+.button {
+    -fx-padding: 7 12;
+}
+
+/* ComboBox selected value */
+.combo-box > .list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: #163D59;
+    -fx-padding: 4 8;
+}
+
+.combo-box > .arrow-button {
+    -fx-background-color: transparent;
+}
+
+.combo-box > .arrow-button > .arrow {
+    -fx-background-color: #3182B8;
+}
+
+/* Preserve dynamic progress colours */
+.progress-bar > .bar {
+    -fx-background-color: -fx-accent;
+}
+
+/* Reusable white panels */
+.content-panel {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 12;
+    -fx-border-color: #B9DDF5;
+    -fx-border-radius: 12;
+    -fx-padding: 16;
+}
+
+/* Section headings */
+.section-title {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #163D59;
+}
+
+/* Primary actions */
+.primary-button {
+    -fx-background-color: #2879AE;
+    -fx-text-fill: white;
+}
+
+.primary-button:hover {
+    -fx-background-color: #21648F;
+}
+
+/* Destructive actions */
+.danger-button {
+    -fx-background-color: #FEE2E2;
+    -fx-text-fill: #B91C1C;
+}
+
+.danger-button:hover {
+    -fx-background-color: #FECACA;
+}
+.progress-bar > .track,
+.progress-bar > .bar {
+    -fx-background-insets: 0;
+    -fx-background-radius: 8;
+    -fx-padding: 0;
+}
+/* Exercise details cards */
+.detail-card {
+    -fx-background-color: #F4FAFF;
+    -fx-background-radius: 12;
+    -fx-border-color: #B9DDF5;
+    -fx-border-radius: 12;
+    -fx-padding: 16;
+    -fx-spacing: 8;
+}
+
+.detail-label {
+    -fx-font-size: 13px;
+    -fx-text-fill: #477D9D;
+}
+
+.detail-value {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #163D59;
+}
+
+.exercise-summary {
+    -fx-background-color: #EAF6FF;
+    -fx-background-radius: 12;
+    -fx-padding: 18;
+    -fx-spacing: 8;
+}

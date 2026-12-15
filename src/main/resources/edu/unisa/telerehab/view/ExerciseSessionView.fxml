@@ -6,63 +6,90 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
 <?import javafx.scene.control.ProgressBar?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Separator?>
 <?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
-<?import javafx.scene.control.ScrollPane?>
 
-<!-- Allows clinicians to select an exercise and a patient profile, start the exercise
-    and follow its progress until completion.
-    Task: T1.12.5.
-    Controller: ExerciseSessionController. -->
-
-<BorderPane prefWidth="900.0" prefHeight="550.0"
+<BorderPane prefWidth="1100.0" prefHeight="550.0"
             xmlns="http://javafx.com/javafx/21"
             xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="edu.unisa.telerehab.controller.ExerciseSessionController">
 
-    <!-- Set the internal margins of the view -->
     <padding>
-        <Insets top="16.0" right="16.0" bottom="16.0" left="16.0"/>
+        <Insets top="16" right="16"
+                bottom="16" left="16"/>
     </padding>
 
-    <!-- Header -->
+    <!-- Page header -->
     <top>
-        <VBox spacing="4.0">
-            <Label text="Exercise session"
-                   style="-fx-font-size: 18px; -fx-font-weight: bold;"/>
+        <VBox spacing="4">
+            <Label text="Exercise Session"
+                   style="-fx-font-size: 24px;
+                          -fx-font-weight: bold;"/>
+
+            <Label text="Configure and monitor an individual rehabilitation exercise"
+                   styleClass="monitor-subtitle"
+                   wrapText="true"/>
+
             <BorderPane.margin>
-                <Insets bottom="12.0"/>
+                <Insets bottom="16"/>
             </BorderPane.margin>
         </VBox>
     </top>
 
     <center>
-        <HBox spacing="20.0">
+        <HBox spacing="12" alignment="TOP_LEFT">
 
-            <!-- Exercises available for execution -->
-            <VBox spacing="6.0" HBox.hgrow="ALWAYS">
-                <Label text="Select an exercise"
-                       style="-fx-font-weight: bold;"/>
+            <!-- LEFT COLUMN: Exercise selection -->
+            <VBox spacing="12"
+                  prefWidth="270"
+                  minWidth="190"
+                  styleClass="content-panel">
+
+                <Label text="Available exercises"
+                       styleClass="section-title"/>
+
+                <Label text="Select an exercise to start"
+                       wrapText="true"
+                       style="-fx-text-fill: #477D9D;"/>
+
                 <ListView fx:id="exerciseListView"
                           VBox.vgrow="ALWAYS"/>
-            </VBox>
-            <ScrollPane fitToWidth="true" prefWidth="460.0">
-            <!-- Session configuration and progress -->
-            <VBox spacing="12.0" prefWidth="460.0">
 
-                <Label text="Patient profile"
-                       style="-fx-font-weight: bold;"/>
+            </VBox>
+
+            <!-- CENTRAL COLUMN: Session management -->
+            <VBox spacing="14"
+                  prefWidth="340"
+                  minWidth="230"
+                  HBox.hgrow="ALWAYS"
+                  styleClass="content-panel">
+
+                <Label text="Session configuration"
+                       styleClass="section-title"/>
+
+                <Label text="Patient profile"/>
+
                 <ComboBox fx:id="patientProfileComboBox"
                           promptText="Select patient profile"
                           maxWidth="Infinity"/>
 
                 <Button fx:id="startButton"
                         text="Start exercise"
-                        onAction="#onStartExercise"/>
-                
-                <!-- Session execution controls -->
-                <HBox spacing="8.0">
+                        onAction="#onStartExercise"
+                        styleClass="button, primary-button"
+                        maxWidth="Infinity"/>
+
+                <Separator/>
+
+                <Label text="Session controls"
+                       styleClass="section-title"/>
+
+                <FlowPane hgap="8" vgap="8">
+
                     <Button fx:id="pauseButton"
                             text="Pause"
                             onAction="#onPauseExercise"
@@ -76,26 +103,65 @@
                     <Button fx:id="stopButton"
                             text="Stop"
                             onAction="#onStopExercise"
+                            styleClass="button, danger-button"
                             disable="true"/>
+
                     <Button fx:id="skipButton"
                             text="Skip exercise"
                             onAction="#onSkipExercise"
                             disable="true"/>
-                </HBox>
-                
-                <Label text="Session"
-                       style="-fx-font-weight: bold;"/>
-                <Label fx:id="sessionExerciseLabel" text="Exercise: -"/>
-                <Label fx:id="sessionStateLabel" text="State: -"/>
-                <Label fx:id="progressLabel" text="Progress: -"/>
-                <ProgressBar fx:id="progressBar"
-                             progress="0.0"
-                             maxWidth="Infinity"/>
-                <!-- Reusable physiological session monitor -->
+
+                </FlowPane>
+
+                <Separator/>
+
+                <!-- Current session details -->
+                <VBox spacing="12"
+                      style="-fx-background-color: #EAF6FF;
+                             -fx-background-radius: 12;
+                             -fx-padding: 16;">
+
+                    <Label text="Current session"
+                           styleClass="section-title"/>
+
+                    <Label fx:id="sessionExerciseLabel"
+                           text="Exercise: -"
+                           wrapText="true"
+                           style="-fx-font-size: 15px;
+                                  -fx-font-weight: bold;"/>
+
+                    <Label fx:id="sessionStateLabel"
+                           text="State: -"
+                           wrapText="true"/>
+
+                    <Label fx:id="progressLabel"
+                           text="Progress: -"
+                           wrapText="true"
+                           style="-fx-font-size: 20px;
+                                  -fx-font-weight: bold;
+                                  -fx-text-fill: #2879AE;"/>
+
+                    <ProgressBar fx:id="progressBar"
+                                 progress="0.0"
+                                 maxWidth="Infinity"/>
+
+                </VBox>
+
+            </VBox>
+
+            <!-- RIGHT COLUMN: Physiological monitoring -->
+            <ScrollPane fitToWidth="true"
+                        hbarPolicy="NEVER"
+                        vbarPolicy="AS_NEEDED"
+                        prefWidth="370"
+                        minWidth="340">
+
                 <fx:include fx:id="sessionMonitor"
                             source="SessionMonitorView.fxml"/>
-            </VBox>
+
             </ScrollPane>
+
         </HBox>
     </center>
+
 </BorderPane>
