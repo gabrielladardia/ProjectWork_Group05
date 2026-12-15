@@ -38,6 +38,14 @@ interface ProtocolState {
         throw new IllegalStateException("The session is not paused.");
     }
 
+    /**
+     * Resumes a safety-paused protocol after explicit clinical confirmation.
+     * The ordinary {@link #resume()} is never available in the Safety-Paused state.
+     */
+    default ProtocolState resumeAfterSafetyConfirmation() {
+        throw new IllegalStateException("The session is not safety-paused.");
+    }
+
     default ProtocolState stop() {
         throw new IllegalStateException("The session is not active.");
     }

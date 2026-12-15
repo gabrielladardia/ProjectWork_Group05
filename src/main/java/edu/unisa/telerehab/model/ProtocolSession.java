@@ -98,6 +98,17 @@ public class ProtocolSession {
     }
 
     /**
+     * Resumes a safety-paused protocol after explicit clinical confirmation,
+     * from its preserved position and progress. It must be invoked by the
+     * service only after a successful safety validation of the current exercise.
+     *
+     * @throws IllegalStateException if the session is not safety-paused
+     */
+    public void resumeAfterSafetyConfirmation() {
+        currentState = currentState.resumeAfterSafetyConfirmation();
+    }
+
+    /**
      * Stops an active protocol execution while preserving its progress.
      *
      * @throws IllegalStateException if the session is not running, paused or safety-paused

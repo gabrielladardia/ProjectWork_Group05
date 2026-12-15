@@ -19,6 +19,11 @@ import edu.unisa.telerehab.model.RehabilitationExercise;
  * synchronization, so listeners always observe consistent protocol and
  * exercise states.</p>
  *
+ * <p>A safety-paused protocol is resumed only through a clinically authorized
+ * resumption: the safety validation and the transition of the current exercise
+ * are delegated to the ExerciseSessionService, then the protocol is resumed
+ * and the end of the safety pause is notified once.</p>
+ *
  * @author alisiaromano
  */
 public class ProtocolSessionService {
@@ -99,6 +104,46 @@ public class ProtocolSessionService {
         ensureSessionState(SessionState.PAUSED);
         exerciseSessionService.resumeSession();
         currentSession.resume();
+    }
+
+    /**
+     * Checks whether the safety-paused protocol can be resumed: the latest
+     * telemetry of its current exercise must be valid and free of safety violations.
+     * Recovery alone never resumes the protocol: an explicit confirmation is required.
+     *
+     * @return true if the protocol is safety-paused and resumption is safe
+     */
+    public boolean canResumeSafely() {
+        return isSafetyPaused() && exerciseSessionService.canResumeSafely();
+    }
+
+    /**
+     * Resumes a safety-paused protocol after explicit clinical confirmation.
+     *
+     * <p>Safety conditions are validated again by the ExerciseSessionService
+     * immediately before the transition: if a violation is present, both the
+     * protocol and its current exercise remain safety-paused. Otherwise the
+     * exercise and then the protocol return to RUNNING from their preserved
+     * progress, exercise-based telemetry is restored without resetting the
+     * simulation, and the end of the safety pause is notified once, after
+     * both sessions have been synchronized.</p>
+     *
+     * @throws IllegalStateException if the protocol is not safety-paused or
+     *                               if safety conditions do not allow resumption
+     */
+    public void resumeAfterSafetyConfirmation() {
+
+        if (!isSafetyPaused()) {
+            throw new IllegalStateException("The protocol is not safety-paused.");
+        }
+
+        //Validates safety again and resumes the exercise, or throws leaving both sessions safety-paused
+        exerciseSessionService.resumeAfterSafetyConfirmation();
+
+        currentSession.resumeAfterSafetyConfirmation();
+
+        //The end of the safety pause is notified only after both sessions are running
+        exerciseSessionService.publishPendingSafetyEvents();
     }
 
     /**
