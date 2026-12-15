@@ -9,6 +9,16 @@ import edu.unisa.telerehab.model.RehabilitationExercise;
 /**
  * Coordinates the execution of therapy protocols.
  *
+ * <p>Safety management is delegated to the {@link ExerciseSessionService}: it
+ * evaluates every telemetry sample of the current exercise and suspends the
+ * exercise when a safety violation is detected. After every start and
+ * advancement, this service synchronizes the protocol with the state of its
+ * current exercise: a safety-paused exercise puts the protocol in the
+ * Safety-Paused state, preserving its progress and preventing the advancement
+ * to the next exercise. Safety events are published only after this
+ * synchronization, so listeners always observe consistent protocol and
+ * exercise states.</p>
+ *
  * @author alisiaromano
  */
 public class ProtocolSessionService {
@@ -30,26 +40,44 @@ public class ProtocolSessionService {
         //Create and start the protocol session
         ProtocolSession session = new ProtocolSession(protocol);
         session.start();
-
-        //Start the first exercise
-        startCurrentExercise(session);
-
         currentSession = session;
+
+        //Start the first exercise: its initial telemetry may already be unsafe
+        startCurrentExercise(session);
+        synchronizeSafetyState();
+
+        exerciseSessionService.publishPendingSafetyEvents();
         return currentSession;
     }
 
+    /**
+     * Advances the current exercise of the protocol.
+     *
+     * <p>While the protocol is running, the exercise advances and the protocol
+     * moves to the next exercise when the current one is completed. While the
+     * protocol is safety-paused, only recovery telemetry is generated: the
+     * exercise progress and the protocol position do not change.</p>
+     *
+     * @param deltaSeconds the time step in seconds
+     * @throws IllegalStateException if the protocol is neither running nor safety-paused
+     */
     public void advanceSession(int deltaSeconds) {
 
-        ensureSessionState(SessionState.RUNNING);
+        ensureRunningOrSafetyPaused();
 
         exerciseSessionService.advanceSession(deltaSeconds);
 
+        synchronizeSafetyState();
+
         ExerciseSession exerciseSession = exerciseSessionService.getCurrentSession();
 
-        if (exerciseSession.isCompleted()) {
+        //Advance only if the exercise was completed and the protocol is not safety-paused
+        if (currentSession.getState() == SessionState.RUNNING && exerciseSession.isCompleted()) {
             currentSession.completeCurrentExercise();
             continueProtocol();
         }
+
+        exerciseSessionService.publishPendingSafetyEvents();
     }
 
     /**
@@ -64,6 +92,7 @@ public class ProtocolSessionService {
 
     /**
      * Resumes the protocol and its current exercise.
+     * A safety-paused protocol cannot be resumed with this operation.
      */
     public void resumeSession() {
 
@@ -74,6 +103,8 @@ public class ProtocolSessionService {
 
     /**
      * Stops the protocol and terminates telemetry simulation.
+     * If the protocol was safety-paused, the end of the safety pause
+     * is notified after both sessions have been stopped.
      */
     public void stopSession() {
 
@@ -83,6 +114,8 @@ public class ProtocolSessionService {
 
         exerciseSessionService.stopSession();
         currentSession.stop();
+
+        exerciseSessionService.publishPendingSafetyEvents();
     }
 
     /**
@@ -99,6 +132,8 @@ public class ProtocolSessionService {
         currentSession.skipCurrentExercise();
 
         continueProtocol();
+
+        exerciseSessionService.publishPendingSafetyEvents();
     }
     
     /**
@@ -128,14 +163,32 @@ public class ProtocolSessionService {
 
     /**
      * Continues protocol execution or terminates telemetry
-     * when no exercises remain.
+     * when no exercises remain. The initial telemetry of the next
+     * exercise may already be unsafe, so the safety state is synchronized.
      */
     private void continueProtocol() {
 
         if (currentSession.getState() == SessionState.RUNNING) {
             startCurrentExercise(currentSession);
+            synchronizeSafetyState();
         } else {
             exerciseSessionService.terminateTelemetry();
+        }
+    }
+
+    /**
+     * Aligns the protocol state with the state of its current exercise:
+     * when the exercise has been safety-paused, the running protocol is
+     * safety-paused too. The exercise state is the single source of truth.
+     */
+    private void synchronizeSafetyState() {
+
+        ExerciseSession exerciseSession = exerciseSessionService.getCurrentSession();
+
+        if (exerciseSession != null
+                && exerciseSession.getState() == SessionState.SAFETY_PAUSED
+                && currentSession.getState() == SessionState.RUNNING) {
+            currentSession.safetyPause();
         }
     }
 
@@ -143,8 +196,22 @@ public class ProtocolSessionService {
         return currentSession;
     }
 
+    /**
+     * Checks whether a protocol is in progress.
+     *
+     * @return true if the protocol is running, paused or safety-paused
+     */
     public boolean hasActiveSession() {
-        return currentSession != null && (currentSession.getState() == SessionState.RUNNING || currentSession.getState() == SessionState.PAUSED);
+        return currentSession != null && currentSession.isActive();
+    }
+
+    /**
+     * Checks whether the current protocol is suspended because of a safety violation.
+     *
+     * @return true if the protocol is in the Safety-Paused state
+     */
+    public boolean isSafetyPaused() {
+        return currentSession != null && currentSession.getState() == SessionState.SAFETY_PAUSED;
     }
 
     private void startCurrentExercise(ProtocolSession session) {
@@ -160,6 +227,19 @@ public class ProtocolSessionService {
 
         if (currentSession == null || currentSession.getState() != requiredState) {
             throw new IllegalStateException("The protocol is not " + requiredState.name().toLowerCase() + ".");
+        }
+    }
+
+    /**
+     * Ensures that the current protocol can generate telemetry:
+     * exercise telemetry while running, recovery telemetry while safety-paused.
+     */
+    private void ensureRunningOrSafetyPaused() {
+
+        if (currentSession == null
+                || (currentSession.getState() != SessionState.RUNNING
+                    && currentSession.getState() != SessionState.SAFETY_PAUSED)) {
+            throw new IllegalStateException("The protocol is not running.");
         }
     }
 }

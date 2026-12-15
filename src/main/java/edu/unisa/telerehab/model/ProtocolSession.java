@@ -12,6 +12,13 @@ import java.util.HashSet;
 
 /**
  * Represents an independent protocol execution session.
+ *
+ * <p>State-dependent behavior is delegated to the current {@link ProtocolState}
+ * (State pattern), which is the single source of truth for the protocol state.
+ * The protocol can be safety-paused when its current exercise is suspended
+ * because of a safety violation: in that state its position and progress are
+ * preserved and it cannot advance to the next exercise.</p>
+ *
  * @author alisiaromano
  */
 
@@ -20,7 +27,8 @@ public class ProtocolSession {
     private List<ProtocolExercise> exercises;
     private ClinicalProfileType targetPatientProfile;
     private int currentExerciseIndex;
-    private SessionState state;
+    /** Current state object responsible for state-dependent behavior. */
+    private ProtocolState currentState;
     private int completedExercises;
     private final Set<Integer> skippedExerciseIndexes = new HashSet<>();
     
@@ -44,22 +52,18 @@ public class ProtocolSession {
 
         //No exercise is selected until the session starts
         this.currentExerciseIndex = -1;
-        this.state = SessionState.IDLE;
+        this.currentState = new ProtocolIdleState();
         this.completedExercises = 0;
         
     }
     
     public void start() {
 
-        //Allow starting only from the IDLE state
-        if (state != SessionState.IDLE) {
-            throw new IllegalStateException("The session cannot be started");
-        }
+        //Allowed only from the IDLE state
+        currentState = currentState.start();
 
-        //Select the first exercise and start the session
+        //Select the first exercise
         this.currentExerciseIndex = 0;
-        this.state = SessionState.RUNNING;
-        
     }
     
     /**
@@ -68,87 +72,84 @@ public class ProtocolSession {
      * @throws IllegalStateException if the session is not running
      */
     public void pause() {
-        if (state != SessionState.RUNNING) {
-            throw new IllegalStateException("The session is not running.");
-        }
-
-        state = SessionState.PAUSED;
+        currentState = currentState.pause();
     }
     
     /**
      * Resumes a paused protocol execution from its current progress.
+     * A safety-paused protocol cannot be resumed with this operation.
      *
      * @throws IllegalStateException if the session is not paused
      */
     public void resume() {
-        if (state != SessionState.PAUSED) {
-            throw new IllegalStateException("The session is not paused.");
-        }
+        currentState = currentState.resume();
+    }
 
-        state = SessionState.RUNNING;
+    /**
+     * Suspends the protocol because a safety violation was detected during
+     * its current exercise. The current exercise position, the completed and
+     * skipped exercises are preserved, and the protocol cannot advance to the
+     * next exercise until the safety pause ends.
+     *
+     * @throws IllegalStateException if the session is not running
+     */
+    public void safetyPause() {
+        currentState = currentState.safetyPause();
     }
 
     /**
      * Stops an active protocol execution while preserving its progress.
      *
-     * @throws IllegalStateException if the session is neither running nor paused
+     * @throws IllegalStateException if the session is not running, paused or safety-paused
      */
     public void stop() {
-        if (state != SessionState.RUNNING && state != SessionState.PAUSED) {
-            throw new IllegalStateException("The session is not active.");
-        }
+        currentState = currentState.stop();
+    }
 
-        state = SessionState.STOPPED;
-    }  
-            /**
-         * Marks the current exercise as completed
-         * and advances the protocol execution.
-         *
-         * @throws IllegalStateException if the session is not running
-         */
-        public void completeCurrentExercise() {
+    /**
+     * Marks the current exercise as completed
+     * and advances the protocol execution.
+     *
+     * @throws IllegalStateException if the session is not running
+     */
+    public void completeCurrentExercise() {
+        currentState = currentState.advanceToNextExercise(this);
+        completedExercises++;
+    }
 
-            if (state != SessionState.RUNNING) {
-                throw new IllegalStateException(
-                        "The session is not running.");
-            }
+    /**
+     * Skips the current exercise without marking it
+     * as completed and advances the protocol execution.
+     *
+     * @throws IllegalStateException if the session is not running
+     */
+    public void skipCurrentExercise() {
+        int skippedIndex = currentExerciseIndex;
+        currentState = currentState.advanceToNextExercise(this);
+        skippedExerciseIndexes.add(skippedIndex);
+    }
 
-            completedExercises++;
+    /**
+     * Moves to the next exercise of the sequence.
+     * Called by the running state when the protocol advances.
+     *
+     * @return true if an exercise remains to be executed,
+     *         false if the protocol has no more exercises
+     */
+    boolean moveToNextExercise() {
+        currentExerciseIndex++;
+        return currentExerciseIndex < exercises.size();
+    }
 
-            advanceToNextExercise();
-        }
+    /**
+     * Checks whether the protocol is still in progress.
+     *
+     * @return true if the protocol is running, paused or safety-paused
+     */
+    public boolean isActive() {
+        return currentState.isActive();
+    }
 
-        /**
-         * Skips the current exercise without marking it
-         * as completed and advances the protocol execution.
-         *
-         * @throws IllegalStateException if the session is not running
-         */
-        public void skipCurrentExercise() {
-
-            if (state != SessionState.RUNNING) {
-                throw new IllegalStateException("The session is not running.");
-            }
-
-            skippedExerciseIndexes.add(currentExerciseIndex);
-
-            advanceToNextExercise();
-        }
-
-        /**
-         * Advances to the next exercise or completes
-         * the protocol if no exercises remain.
-         */
-        private void advanceToNextExercise() {
-
-            currentExerciseIndex++;
-
-            if (currentExerciseIndex >= exercises.size()) {
-                state = SessionState.COMPLETED;
-            }
-        }
-
-    
     public List<ProtocolExercise> getExercises() {
         //Return a copy to protect the internal list
         return new ArrayList<>(exercises);
@@ -173,8 +174,13 @@ public class ProtocolSession {
         return exercises.get(currentExerciseIndex);
     }
     
+    /**
+     * Returns the protocol state identifier derived from the current state object.
+     *
+     * @return the current protocol state
+     */
     public SessionState getState() {
-        return state;
+        return currentState.getType();
     }
     
     public int getCompletedExerciseCount() {
@@ -207,7 +213,7 @@ public class ProtocolSession {
     public void addUpcomingExercise(RehabilitationExercise exercise, int position) {
 
         //Allow insertion only during protocol execution
-        if (state != SessionState.RUNNING) {
+        if (!currentState.canModifyUpcomingExercises()) {
             throw new IllegalStateException("The protocol is not running.");
         }
 
@@ -234,7 +240,7 @@ public class ProtocolSession {
     public void removeUpcomingExercise(int position) {
 
         //Allow removal only during protocol execution
-        if (state != SessionState.RUNNING) {
+        if (!currentState.canModifyUpcomingExercises()) {
             throw new IllegalStateException(
                     "The protocol is not running.");
         }
