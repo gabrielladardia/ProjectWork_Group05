@@ -269,6 +269,21 @@ public class ExerciseSession {
     public int getTarget() {
         return isDurationBased() ? exercise.getDuration() : exercise.getTargetRepetitions();
     }
+    
+    /**
+     * Returns the remaining exercise execution time in seconds.
+     *
+     * @return the remaining execution time
+     */
+    public int getRemainingExecutionSeconds() {
+        int targetSeconds = getTarget();
+
+        if (!isDurationBased()) {
+            targetSeconds *= SECONDS_PER_REPETITION;
+        }
+
+        return Math.max(0, targetSeconds - elapsedSeconds);
+    }   
 
     @Override
     public String toString() {
