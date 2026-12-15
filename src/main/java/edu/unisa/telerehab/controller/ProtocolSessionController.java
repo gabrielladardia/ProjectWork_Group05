@@ -9,6 +9,7 @@ import edu.unisa.telerehab.model.ExerciseSession;
 import edu.unisa.telerehab.model.ProtocolExercise;
 import edu.unisa.telerehab.model.ProtocolSession;
 import edu.unisa.telerehab.model.RehabilitationExercise;
+import edu.unisa.telerehab.model.SafetyViolation;
 import edu.unisa.telerehab.model.SessionState;
 import edu.unisa.telerehab.model.TherapyProtocol;
 import edu.unisa.telerehab.service.ExerciseService;
@@ -18,12 +19,15 @@ import edu.unisa.telerehab.service.ProtocolSessionService;
 import edu.unisa.telerehab.view.ExerciseListCells;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
+import java.util.stream.Collectors;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
@@ -42,6 +46,11 @@ import javafx.util.Duration;
  * the protocol is displayed in the Safety-Paused state: the timer keeps running
  * to publish recovery telemetry, the progress is preserved and only the
  * operations permitted during a safety pause are available.</p>
+ *
+ * <p>A safety-paused protocol can be resumed only with explicit clinical
+ * confirmation: safety conditions are validated before the confirmation dialog
+ * is shown and again when the clinician confirms. The timer keeps publishing
+ * recovery telemetry during the whole confirmation process.</p>
  *
  * @author alisiaromano
  */
@@ -231,9 +240,15 @@ public class ProtocolSessionController {
 
     /**
      * Resumes the current protocol session and its timer.
+     * A safety-paused protocol requires clinical confirmation.
      */
     @FXML
     private void onResumeProtocol() {
+
+        if (protocolSessionService.isSafetyPaused()) {
+            resumeAfterSafetyPause();
+            return;
+        }
 
         try {
             protocolSessionService.resumeSession();
@@ -245,6 +260,78 @@ public class ProtocolSessionController {
         } catch (IllegalStateException e) {
             showWarning(e.getMessage());
         }
+    }
+
+    /**
+     * Handles the clinically authorized resumption of a safety-paused protocol.
+     *
+     * <p>Resumption is prevented while a safety violation is present. Otherwise
+     * the clinician is asked for explicit confirmation: if it is cancelled, the
+     * protocol remains safety-paused; if it is confirmed, safety is validated again
+     * by the service before the transition to Running. The timer is never stopped,
+     * so recovery telemetry continues while the dialog is open.</p>
+     */
+    private void resumeAfterSafetyPause() {
+
+        //Validate safety conditions before asking for confirmation
+        if (!protocolSessionService.canResumeSafely()) {
+            showWarning("Resumption is not allowed: the patient's physiological parameters "
+                    + "are not within the safety limits." + describeCurrentViolations());
+            return;
+        }
+
+        if (!confirmSafetyResumption()) {
+            //Cancelled or declined: the protocol remains safety-paused
+            updateSessionView(protocolSessionService.getCurrentSession());
+            return;
+        }
+
+        try {
+            //Safety is validated again by the service immediately before the transition
+            protocolSessionService.resumeAfterSafetyConfirmation();
+
+        } catch (IllegalStateException e) {
+            showWarning("Resumption was prevented because the safety conditions changed "
+                    + "during the confirmation." + describeCurrentViolations());
+        }
+
+        updateSessionView(protocolSessionService.getCurrentSession());
+    }
+
+    /**
+     * Asks the clinician to explicitly authorize the resumption of the protocol.
+     *
+     * @return true only if the clinician confirms
+     */
+    private boolean confirmSafetyResumption() {
+
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION,
+                "The monitored physiological parameters are within the safety limits.\n"
+                + "Do you confirm the resumption of the protocol?",
+                ButtonType.OK, ButtonType.CANCEL);
+        alert.setTitle("Resume after safety pause");
+        alert.setHeaderText("Clinical confirmation required");
+
+        Optional<ButtonType> answer = alert.showAndWait();
+        return answer.isPresent() && answer.get() == ButtonType.OK;
+    }
+
+    /**
+     * Describes the safety violations detected in the latest telemetry sample.
+     *
+     * @return the violation descriptions, or an empty string if none are available
+     */
+    private String describeCurrentViolations() {
+
+        List<SafetyViolation> violations = exerciseSessionService.getCurrentSafetyViolations();
+
+        if (violations.isEmpty()) {
+            return "";
+        }
+
+        return "\n\n" + violations.stream()
+                .map(SafetyViolation::getDescription)
+                .collect(Collectors.joining("\n"));
     }
 
     /**
@@ -488,15 +575,17 @@ public class ProtocolSessionController {
 
         boolean running = state == SessionState.RUNNING;
         boolean paused = state == SessionState.PAUSED;
+        boolean safetyPaused = state == SessionState.SAFETY_PAUSED;
 
-        //Running, paused or safety-paused: during a safety pause only stop is permitted
+        //Running, paused or safety-paused: during a safety pause only stop
+        //and the clinically confirmed resumption are permitted
         boolean active = protocolSessionService.hasActiveSession();
 
         protocolListView.setDisable(active);
         startButton.setDisable(active);
 
         pauseButton.setDisable(!running);
-        resumeButton.setDisable(!paused);
+        resumeButton.setDisable(!paused && !safetyPaused);
         stopButton.setDisable(!active);
         skipButton.setDisable(!running);
         removeExerciseButton.setDisable(!running
