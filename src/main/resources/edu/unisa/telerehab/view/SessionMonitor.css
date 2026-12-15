@@ -67,3 +67,28 @@
     -fx-font-size: 13px;
     -fx-text-fill: #991B1B;
 }
+/* Safety violation section headings */
+.safety-section-title {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #991B1B;
+    -fx-padding: 6 0 0 0;
+}
+
+/* Initial safety violations */
+.safety-initial-details {
+    -fx-font-size: 13px;
+    -fx-text-fill: #163D59;
+}
+
+/* Recovery status */
+.safety-status {
+    -fx-font-size: 12px;
+    -fx-text-fill: #991B1B;
+    -fx-padding: 4 0 0 0;
+}
+
+/* No current safety violations */
+.safety-recovered {
+    -fx-text-fill: #15803D;
+}
