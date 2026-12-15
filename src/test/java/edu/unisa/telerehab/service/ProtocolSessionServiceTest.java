@@ -10,6 +10,7 @@ import edu.unisa.telerehab.model.*;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import edu.unisa.medsim.TelemetrySample;
+import java.util.List;
 
 /**
  * Tests the integration of protocol and exercise executionxs
@@ -17,7 +18,10 @@ import edu.unisa.medsim.TelemetrySample;
  */
 public class ProtocolSessionServiceTest {
 
-    private final ExerciseSessionService exerciseService = new ExerciseSessionService();
+    private final ExerciseSessionService exerciseService =
+        new ExerciseSessionService(
+                ExerciseSessionService.DEFAULT_SEED,
+                (sample, exercise) -> List.of());
 
     private final ProtocolSessionService service = new ProtocolSessionService(exerciseService);
 

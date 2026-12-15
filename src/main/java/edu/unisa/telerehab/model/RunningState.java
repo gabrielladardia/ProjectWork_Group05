@@ -21,6 +21,11 @@ final class RunningState implements ExerciseState {
     public ExerciseState pause() {
         return new PausedState();
     }
+    
+    @Override
+    public ExerciseState safetyPause() {
+        return new SafetyPausedState();
+    }    
 
     @Override
     public ExerciseState stop() {

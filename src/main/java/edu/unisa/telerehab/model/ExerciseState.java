@@ -26,6 +26,17 @@ interface ExerciseState {
         throw new IllegalStateException(
                 "The session is not running.");
     }
+    
+    /**
+     * Suspends execution due to a safety violation.
+     *
+     * @return the next execution state
+     * @throws IllegalStateException if the session is not running
+     */
+    default ExerciseState safetyPause() {
+        throw new IllegalStateException(
+                "The session is not running.");
+    }
 
     default ExerciseState resume() {
         throw new IllegalStateException(

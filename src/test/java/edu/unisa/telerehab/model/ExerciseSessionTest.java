@@ -461,5 +461,86 @@ class ExerciseSessionTest {
         assertEquals(10, session.getElapsedSeconds());
         assertFalse(session.isActive());
         assertFalse(session.isCompleted());
+    }   
+    
+    @Test
+    void testSafetyPausePreservesProgress() {
+        ExerciseSession session = startedSession(repetitionExercise());
+
+        session.advance(7);
+        session.safetyPause();
+
+        assertEquals(SessionState.SAFETY_PAUSED, session.getState());
+        assertEquals(7, session.getElapsedSeconds());
+        assertEquals(2, session.getCompletedRepetitions());
+        assertEquals(2, session.getProgress());
+        assertTrue(session.isActive());
+        assertFalse(session.isCompleted());
+    } 
+    
+    @Test
+    void testSafetyPausedSessionCannotContinue() {
+        ExerciseSession session = startedSession(repetitionExercise());
+
+        session.advance(7);
+        session.safetyPause();
+
+        assertThrows(IllegalStateException.class, session::start);
+        assertThrows(IllegalStateException.class, session::pause);
+        assertThrows(IllegalStateException.class, session::resume);
+        assertThrows(IllegalStateException.class, session::skip);
+        assertThrows(IllegalStateException.class, session::safetyPause);
+        assertThrows(IllegalStateException.class,
+                () -> session.advance(1));
+
+        assertEquals(SessionState.SAFETY_PAUSED, session.getState());
+        assertEquals(7, session.getElapsedSeconds());
+        assertEquals(2, session.getCompletedRepetitions());
+        assertTrue(session.isActive());
+    }
+    
+    @Test
+    void testStopSafetyPausedSession() {
+        ExerciseSession session = startedSession(repetitionExercise());
+
+        session.advance(7);
+        session.safetyPause();
+        session.stop();
+
+        assertEquals(SessionState.STOPPED, session.getState());
+        assertEquals(7, session.getElapsedSeconds());
+        assertEquals(2, session.getCompletedRepetitions());
+        assertFalse(session.isActive());
+        assertFalse(session.isCompleted());
+    }    
+
+    @Test
+    void testSafetyPauseRequiresRunningState() {
+        ExerciseSession idle = new ExerciseSession(
+                durationExercise(), ClinicalProfileType.ATHLETIC);
+
+        ExerciseSession paused = startedSession(durationExercise());
+        paused.pause();
+
+        ExerciseSession stopped = startedSession(durationExercise());
+        stopped.stop();
+
+        ExerciseSession completed = startedSession(durationExercise());
+        completed.advance(DURATION_SECONDS);
+
+        ExerciseSession skipped = startedSession(durationExercise());
+        skipped.skip();
+
+        assertThrows(IllegalStateException.class, idle::safetyPause);
+        assertThrows(IllegalStateException.class, paused::safetyPause);
+        assertThrows(IllegalStateException.class, stopped::safetyPause);
+        assertThrows(IllegalStateException.class, completed::safetyPause);
+        assertThrows(IllegalStateException.class, skipped::safetyPause);
+
+        assertEquals(SessionState.IDLE, idle.getState());
+        assertEquals(SessionState.PAUSED, paused.getState());
+        assertEquals(SessionState.STOPPED, stopped.getState());
+        assertEquals(SessionState.COMPLETED, completed.getState());
+        assertEquals(SessionState.SKIPPED, skipped.getState());
     }    
 }

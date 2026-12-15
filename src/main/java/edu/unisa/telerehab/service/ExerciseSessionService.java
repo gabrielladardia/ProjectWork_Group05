@@ -7,7 +7,10 @@ import edu.unisa.telerehab.model.ExerciseSession;
 import edu.unisa.telerehab.model.RehabilitationExercise;
 import java.util.ArrayList;
 import java.util.List;
-
+import edu.unisa.telerehab.model.SafetyViolation;
+import edu.unisa.telerehab.service.safety.SafetyViolationDetector;
+import edu.unisa.telerehab.service.safety.RuleBasedSafetyViolationDetector;
+import java.util.function.Consumer;
 
 /**
  * Provides services for executing a single rehabilitation exercise.
@@ -23,6 +26,12 @@ public class ExerciseSessionService {
     public static final long DEFAULT_SEED = 42L;
 
     private final long seed;
+    
+    /** Detector used to evaluate physiological safety conditions. */
+    private final SafetyViolationDetector safetyViolationDetector;
+
+    /** Violations that triggered the current safety pause. */
+    private List<SafetyViolation> safetyPauseViolations = List.of();    
 
     private ExerciseSession currentSession;
 
@@ -38,6 +47,14 @@ public class ExerciseSessionService {
     /** Components notified of every new telemetry sample (e.g. the Session Monitor). */
     private final List<TelemetryListener> telemetryListeners = new ArrayList<>();
 
+    /** Observers of safety-related session transitions. */
+    private final List<SafetySessionListener> safetySessionListeners =
+            new ArrayList<>();
+
+    /** Safety events awaiting publication after state synchronization. */
+    private final List<Consumer<SafetySessionListener>> pendingSafetyEvents =
+            new ArrayList<>();
+
     /**
      * Creates a session service using the default simulation seed.
      */
@@ -46,13 +63,32 @@ public class ExerciseSessionService {
     }
 
     /**
-     * Creates a session service using the given simulation seed.
-     * The same seed always produces the same telemetry (used by tests).
+     * Creates a session service using the given simulation seed
+     * and the standard safety rules.
      *
      * @param seed the seed used by the telemetry simulator
      */
     public ExerciseSessionService(long seed) {
+        this(seed, RuleBasedSafetyViolationDetector.createDefault());
+    }
+
+    /**
+     * Creates a session service with the given simulation seed
+     * and safety violation detector.
+     *
+     * @param seed the seed used by the telemetry simulator
+     * @param safetyViolationDetector the detector used to evaluate telemetry
+     * @throws IllegalArgumentException if the detector is null
+     */
+    public ExerciseSessionService(long seed,
+            SafetyViolationDetector safetyViolationDetector) {
+
+        if (safetyViolationDetector == null) {
+            throw new IllegalArgumentException("Invalid safety violation detector.");
+        }
+
         this.seed = seed;
+        this.safetyViolationDetector = safetyViolationDetector;
     }
 
     /**
@@ -136,51 +172,98 @@ public class ExerciseSessionService {
     }
 
     /**
-     * Makes the started session the current one and publishes its initial telemetry.
+     * Makes the started session the current one, evaluates its
+     * initial physiological conditions and publishes its telemetry.
      */
     private ExerciseSession activateSession(ExerciseSession session) {
-        session.updateTelemetry(telemetrySimulator.getCurrentSample());
-        currentSession = session;
 
-        //Publish the initial telemetry (baselines, or the last values of the previous exercise)
+        currentSession = session;
+        safetyPauseViolations = List.of();
+
+        session.updateTelemetry(telemetrySimulator.getCurrentSample());
+
+        evaluateSafety(session.getLatestTelemetry());
+
         notifyTelemetryListeners(session.getLatestTelemetry());
+
         return session;
     }
 
     /**
-     * Advances the current session by the given amount of time and generates
-     * the corresponding physiological telemetry, using the selected patient
-     * profile and the prescribed exercise intensity.
-     * Called periodically while the exercise is running.
+     * Advances exercise execution or generates recovery telemetry
+     * while the session is safety-paused.
      *
-     * @param deltaSeconds the time step in seconds (must be greater than zero)
+     * <p>Exercise progress advances only when no safety violations
+     * are detected. Recovery telemetry does not modify exercise
+     * progress or reset the simulation.</p>
+     *
+     * @param deltaSeconds the time step in seconds
      * @return the new telemetry sample
-     * @throws IllegalStateException if no session is running
+     * @throws IllegalArgumentException if deltaSeconds is not positive
+     * @throws IllegalStateException if the session is neither
+     *         running nor safety-paused
      */
     public TelemetrySample advanceSession(int deltaSeconds) {
+
         ensureSessionExists();
 
-        //Advance the exercise (it may be completed in this step)
-        int elapsedBefore = currentSession.getElapsedSeconds();
-        currentSession.advance(deltaSeconds);
+        if (deltaSeconds <= 0) {
+            throw new IllegalArgumentException(
+                    "Time step must be greater than zero.");
+        }
 
-        //Simulate only the time actually executed, so telemetry and progress stay aligned
-        int executedSeconds = currentSession.getElapsedSeconds() - elapsedBefore;
-        int intensity = currentSession.getExercise().getIntensityLevel().getSimulatorIntensity();
+        if (currentSession.getState() == SessionState.SAFETY_PAUSED) {
+            return advanceRecoveryTelemetry(deltaSeconds);
+        }
 
-        TelemetrySample sample = telemetrySimulator.step(executedSeconds, intensity, false);
+        if (currentSession.getState() != SessionState.RUNNING) {
+            throw new IllegalStateException(
+                    "The session is not running.");
+        }
+
+        int executedSeconds = Math.min(deltaSeconds,
+                currentSession.getRemainingExecutionSeconds());
+
+        int intensity = currentSession.getExercise()
+                .getIntensityLevel().getSimulatorIntensity();
+
+        TelemetrySample sample = telemetrySimulator.step(
+                executedSeconds, intensity, false);
+
         currentSession.updateTelemetry(sample);
 
-        //Make the new telemetry available to the Session Monitor
+        if (!evaluateSafety(sample)) {
+            currentSession.advance(executedSeconds);
+        }
+
         notifyTelemetryListeners(sample);
 
-        //Stop the simulation once a single exercise is completed
-        //(in a protocol it continues with the next exercise)
-        if (currentSession.isCompleted() && terminateTelemetryOnCompletion) {
+        if (currentSession.isCompleted()
+                && terminateTelemetryOnCompletion) {
             terminateTelemetry();
         }
+
         return sample;
     }
+    
+    /**
+     * Generates recovery telemetry without advancing exercise
+     * progress or resetting the telemetry simulator.
+     *
+     * @param deltaSeconds the recovery time step in seconds
+     * @return the new recovery telemetry sample
+     */
+    private TelemetrySample advanceRecoveryTelemetry(int deltaSeconds) {
+
+        TelemetrySample sample = telemetrySimulator.step(
+                deltaSeconds, 0, true);
+
+        currentSession.updateTelemetry(sample);
+
+        notifyTelemetryListeners(sample);
+
+        return sample;
+    }    
     
     /**
      * Pauses the current exercise session while preserving its progress
@@ -205,15 +288,24 @@ public class ExerciseSessionService {
     } 
     
     /**
-     * Stops the current exercise session while preserving its progress
-     * and terminating the associated telemetry simulation.
+     * Stops the current exercise session while preserving its
+     * progress and terminating telemetry simulation.
      *
-     * @throws IllegalStateException if no session has been started or the session is not active
+     * @throws IllegalStateException if no session is active
      */
     public void stopSession() {
+
         ensureSessionExists();
+
+        boolean wasSafetyPaused =
+                currentSession.getState() == SessionState.SAFETY_PAUSED;
+
         currentSession.stop();
         terminateTelemetry();
+
+        if (wasSafetyPaused) {
+            queueSafetyEvent(SafetySessionListener::onSafetyPauseEnded);
+        }
     }
 
     /**
@@ -231,7 +323,7 @@ public class ExerciseSessionService {
         terminateTelemetry();
     }
 
-     /**
+    /**
      * Checks whether the telemetry simulation is active.
      * It is active from the start of an exercise until its termination.
      *
@@ -240,6 +332,7 @@ public class ExerciseSessionService {
     public boolean isTelemetryActive() {
         return telemetrySimulator != null;
     }
+    
     /**
      * Interrupts the current protocol exercise without terminating the
      * telemetry simulation.
@@ -269,6 +362,7 @@ public class ExerciseSessionService {
      */
     public void terminateTelemetry() {
         telemetrySimulator = null;
+        safetyPauseViolations = List.of();
     }
 
     /**
@@ -294,6 +388,30 @@ public class ExerciseSessionService {
     public void removeTelemetryListener(TelemetryListener listener) {
         telemetryListeners.remove(listener);
     }
+    
+    /**
+     * Registers an observer of safety-related session transitions.
+     *
+     * @param listener the listener to register
+     */
+    public void addSafetySessionListener(SafetySessionListener listener) {
+        if (listener == null) {
+            throw new IllegalArgumentException("Invalid safety session listener.");
+        }
+
+        if (!safetySessionListeners.contains(listener)) {
+            safetySessionListeners.add(listener);
+        }
+    }
+
+    /**
+     * Unregisters a safety session listener.
+     *
+     * @param listener the listener to remove
+     */
+    public void removeSafetySessionListener(SafetySessionListener listener) {
+        safetySessionListeners.remove(listener);
+    }    
 
     /**
      * Sends a telemetry sample to all registered listeners.
@@ -336,9 +454,10 @@ public class ExerciseSessionService {
     }
 
     /**
-     * Checks whether a session is currently running or paused.
+     * Checks whether a session is currently active.
      *
-     * @return true if there is an active session
+     * @return true if the current session is running,
+     *         paused or safety-paused
      */
     public boolean hasActiveSession() {
         return currentSession != null && currentSession.isActive();
@@ -354,5 +473,63 @@ public class ExerciseSessionService {
         }
     }
 
+    /**
+     * Evaluates telemetry and suspends execution if safety
+     * violations are detected.
+     *
+     * @param sample the telemetry sample to evaluate
+     * @return true if the session enters the Safety-Paused state
+     */
+    private boolean evaluateSafety(TelemetrySample sample) {
+
+        List<SafetyViolation> violations =
+                safetyViolationDetector.evaluate(
+                        sample, currentSession.getExercise());
+
+        if (violations.isEmpty()) {
+            return false;
+        }
+
+        currentSession.safetyPause();
+        safetyPauseViolations = List.copyOf(violations);
+
+        List<SafetyViolation> detectedViolations = safetyPauseViolations;
+
+        queueSafetyEvent(listener ->
+                listener.onSafetyPaused(detectedViolations));
+
+        return true;
+    }    
     
+    /**
+     * Queues a safety event for publication.
+     * Standalone exercise events are published immediately.
+     * Protocol events are deferred until state synchronization.
+     */
+    private void queueSafetyEvent(Consumer<SafetySessionListener> event) {
+        pendingSafetyEvents.add(event);
+
+        if (terminateTelemetryOnCompletion) {
+            publishPendingSafetyEvents();
+        }
+    }
+
+    /**
+     * Publishes pending safety events after session state
+     * synchronization.
+     */
+    public void publishPendingSafetyEvents() {
+        List<Consumer<SafetySessionListener>> events =
+                new ArrayList<>(pendingSafetyEvents);
+
+        pendingSafetyEvents.clear();
+
+        for (Consumer<SafetySessionListener> event : events) {
+            for (SafetySessionListener listener :
+                    new ArrayList<>(safetySessionListeners)) {
+                event.accept(listener);
+            }
+        }
+    }
+  
 }
