@@ -115,6 +115,17 @@ public class ExerciseSession {
     }
     
     /**
+     * Resumes a safety-paused exercise without losing its progress.
+     * Must be invoked by the service after safety validation
+     * and explicit clinical confirmation.
+     *
+     * @throws IllegalStateException if the session is not safety-paused
+     */
+    public void resumeAfterSafetyConfirmation() {
+        currentState = currentState.resumeAfterSafetyConfirmation();
+    }    
+    
+    /**
      * Stops an active exercise execution while preserving its progress.
      *
      * @throws IllegalStateException if the session is not active
