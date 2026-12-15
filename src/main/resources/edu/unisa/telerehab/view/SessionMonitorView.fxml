@@ -33,10 +33,28 @@
                styleClass="safety-alert-title"
                wrapText="true"/>
 
+        <Label text="Safety pause triggered by"
+               styleClass="safety-section-title"
+               wrapText="true"/>
+
         <Label fx:id="safetyAlertDetailsLabel"
-               wrapText="true"
-               maxWidth="Infinity"
-               styleClass="safety-alert-details"/>
+                wrapText="true"
+                maxWidth="Infinity"
+                styleClass="safety-initial-details"/>
+
+        <Label text="Current safety violations"
+                styleClass="safety-section-title"
+                wrapText="true"/>
+
+        <Label fx:id="currentViolationsLabel"
+                wrapText="true"
+                maxWidth="Infinity"
+                styleClass="safety-alert-details"/>
+
+        <Label fx:id="safetyStatusLabel"
+                wrapText="true"
+                maxWidth="Infinity"
+                styleClass="safety-status"/>
 
     </VBox>
 

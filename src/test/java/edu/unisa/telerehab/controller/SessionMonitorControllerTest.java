@@ -142,8 +142,10 @@ class SessionMonitorControllerTest {
            SessionMonitorController controller =
                    loader.getController();
 
-           ExerciseSessionService service =
-                   new ExerciseSessionService();
+           ExerciseSessionService service
+                   = new ExerciseSessionService(
+                           ExerciseSessionService.DEFAULT_SEED,
+                           (sample, exercise) -> List.of());
 
            RehabilitationExercise exercise =
                    new RehabilitationExercise(
@@ -183,7 +185,11 @@ class SessionMonitorControllerTest {
         runWithMonitor(loader -> {
 
             SessionMonitorController controller = loader.getController();
-            ExerciseSessionService exerciseService = new ExerciseSessionService();
+            ExerciseSessionService exerciseService
+                    = new ExerciseSessionService(
+                            ExerciseSessionService.DEFAULT_SEED,
+                            (sample, exercise) -> List.of());
+
             ProtocolSessionService protocolService = new ProtocolSessionService(exerciseService);
 
             exerciseService.addTelemetryListener(controller);
@@ -213,7 +219,10 @@ class SessionMonitorControllerTest {
         runWithMonitor(loader -> {
 
             SessionMonitorController controller = loader.getController();
-            ExerciseSessionService exerciseService = new ExerciseSessionService();
+            ExerciseSessionService exerciseService
+                    = new ExerciseSessionService(
+                            ExerciseSessionService.DEFAULT_SEED,
+                            (sample, exercise) -> List.of());
             ProtocolSessionService protocolService = new ProtocolSessionService(exerciseService);
 
             exerciseService.addTelemetryListener(controller);
@@ -243,7 +252,10 @@ class SessionMonitorControllerTest {
         runWithMonitor(loader -> {
 
             SessionMonitorController controller = loader.getController();
-            ExerciseSessionService exerciseService = new ExerciseSessionService();
+            ExerciseSessionService exerciseService
+                    = new ExerciseSessionService(
+                            ExerciseSessionService.DEFAULT_SEED,
+                            (sample, exercise) -> List.of());
             ProtocolSessionService protocolService = new ProtocolSessionService(exerciseService);
 
             exerciseService.addTelemetryListener(controller);
@@ -521,7 +533,146 @@ class SessionMonitorControllerTest {
                     getLabelText(loader, "safetyAlertDetailsLabel"));
         });
     }
-        /**
+    @Test
+    void testInitialAndCurrentViolations() throws Exception {
+
+        runWithMonitor(loader -> {
+
+            SessionMonitorController controller
+                    = loader.getController();
+
+            SafetyViolation violation = new SafetyViolation(
+                    SafetyParameter.HEART_RATE, 155, 140);
+
+            controller.onSafetyPaused(List.of(violation));
+
+            assertEquals(violation.getDescription(),
+                    getLabelText(loader, "safetyAlertDetailsLabel"));
+
+            assertEquals(violation.getDescription(),
+                    getLabelText(loader, "currentViolationsLabel"));
+        });
+    }
+    @Test
+    void testCurrentViolationsUpdate() throws Exception {
+
+        runWithMonitor(loader -> {
+
+            SessionMonitorController controller
+                    = loader.getController();
+
+            SafetyViolation initial = new SafetyViolation(
+                    SafetyParameter.HEART_RATE, 155, 140);
+
+            SafetyViolation current = new SafetyViolation(
+                    SafetyParameter.SPO2, 88, 90);
+
+            controller.onSafetyPaused(List.of(initial));
+            controller.onSafetyViolationsUpdated(List.of(current));
+
+            assertEquals(initial.getDescription(),
+                    getLabelText(loader, "safetyAlertDetailsLabel"));
+
+            assertEquals(current.getDescription(),
+                    getLabelText(loader, "currentViolationsLabel"));
+        });
+    }
+    @Test
+    void testAlertRemainsVisibleAfterRecovery() throws Exception {
+
+        runWithMonitor(loader -> {
+
+            SessionMonitorController controller
+                    = loader.getController();
+
+            VBox alertBox = (VBox) loader.getNamespace()
+                    .get("safetyAlertBox");
+
+            SafetyViolation initial = new SafetyViolation(
+                    SafetyParameter.HEART_RATE, 155, 140);
+
+            controller.onSafetyPaused(List.of(initial));
+            controller.onSafetyViolationsUpdated(List.of());
+
+            assertTrue(alertBox.isVisible());
+            assertTrue(alertBox.isManaged());
+
+            assertEquals(initial.getDescription(),
+                    getLabelText(loader, "safetyAlertDetailsLabel"));
+
+            assertEquals("No current safety violations.",
+                    getLabelText(loader, "currentViolationsLabel"));
+
+            assertEquals("Awaiting clinician confirmation to resume.",
+                    getLabelText(loader, "safetyStatusLabel"));
+        });
+    }
+    @Test
+    void testNewViolationAfterRecovery() throws Exception {
+
+        runWithMonitor(loader -> {
+
+            SessionMonitorController controller
+                    = loader.getController();
+
+            SafetyViolation initial = new SafetyViolation(
+                    SafetyParameter.HEART_RATE, 155, 140);
+
+            SafetyViolation current = new SafetyViolation(
+                    SafetyParameter.SPO2, 88, 90);
+
+            controller.onSafetyPaused(List.of(initial));
+            controller.onSafetyViolationsUpdated(List.of());
+            controller.onSafetyViolationsUpdated(List.of(current));
+
+            Label currentLabel = (Label) loader.getNamespace()
+                    .get("currentViolationsLabel");
+
+            assertEquals(initial.getDescription(),
+                    getLabelText(loader, "safetyAlertDetailsLabel"));
+
+            assertEquals(current.getDescription(),
+                    currentLabel.getText());
+
+            assertFalse(currentLabel.getStyleClass()
+                    .contains("safety-recovered"));
+
+            assertEquals("Session remains safety-paused.",
+                    getLabelText(loader, "safetyStatusLabel"));
+        });
+    }
+    @Test
+    void testClearSafetyAlertAfterPauseEnds() throws Exception {
+
+        runWithMonitor(loader -> {
+
+            SessionMonitorController controller
+                    = loader.getController();
+
+            VBox alertBox = (VBox) loader.getNamespace()
+                    .get("safetyAlertBox");
+
+            SafetyViolation violation = new SafetyViolation(
+                    SafetyParameter.HEART_RATE, 155, 140);
+
+            controller.onSafetyPaused(List.of(violation));
+            controller.onSafetyViolationsUpdated(List.of());
+            controller.onSafetyPauseEnded();
+
+            assertFalse(alertBox.isVisible());
+            assertFalse(alertBox.isManaged());
+
+            assertEquals("",
+                    getLabelText(loader, "safetyAlertDetailsLabel"));
+
+            assertEquals("",
+                    getLabelText(loader, "currentViolationsLabel"));
+
+            assertEquals("",
+                    getLabelText(loader, "safetyStatusLabel"));
+        });
+    }
+    /**
      * Loads a new Session Monitor and executes the test
      * on the JavaFX Application Thread.
      */
