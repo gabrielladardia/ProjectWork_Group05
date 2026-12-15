@@ -14,7 +14,6 @@ import edu.unisa.telerehab.model.RehabilitationExercise;
  *
  * @author alisiaromano
  */
-
 public class AddExerciseCommand implements Command {
 
     private final TherapyProtocol protocol;
@@ -23,16 +22,24 @@ public class AddExerciseCommand implements Command {
     private int originalIndex = -1;
     private boolean executed = false;
 
+    /**
+     * Creates a command for adding an exercise to a therapy protocol.
+     *
+     * @param protocol the therapy protocol to modify
+     * @param exercise the rehabilitation exercise to add
+     */
     public AddExerciseCommand(TherapyProtocol protocol, RehabilitationExercise exercise) {
 
         this.protocol = protocol;
         this.exercise = exercise;
-        
     }
 
     /**
      * Adds an independent exercise instance to the protocol
      * and stores its original position.
+     *
+     * @throws IllegalStateException if the command has already been executed
+     * @throws IllegalArgumentException if the protocol or exercise is invalid
      */
     @Override
     public void execute() {
@@ -67,8 +74,9 @@ public class AddExerciseCommand implements Command {
     /**
      * Undoes the addition by removing only the exercise
      * instance previously added by this command.
+     *
+     * @throws IllegalStateException if undo is not allowed or removal fails
      */
-    
     @Override
     public void undo() {
 
@@ -87,8 +95,10 @@ public class AddExerciseCommand implements Command {
     /**
      * Redoes the addition by restoring the same exercise
      * instance at its original position.
+     *
+     * @throws IllegalStateException if redo is not allowed
+     * @throws IllegalArgumentException if the insertion index is invalid
      */
-    
     @Override
     public void redo() {
 
@@ -99,16 +109,14 @@ public class AddExerciseCommand implements Command {
         //Restore the exercise at its original position
         protocol.insertExercise(originalIndex, addedExercise);
         executed = true;
-        
     }
 
     /**
      * Returns the exercise instance added to the protocol.
-     * @return the added protocol exercise
+     *
+     * @return the added protocol exercise, or null before execution
      */
-    
     public ProtocolExercise getAddedExercise() {
         return addedExercise;
     }
-
 }

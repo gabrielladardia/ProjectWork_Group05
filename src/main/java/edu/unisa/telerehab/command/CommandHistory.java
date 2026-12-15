@@ -8,15 +8,15 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 
 /**
- * Manages the history of undoable and redoable commands
+ * Manages the history of undoable and redoable commands.
+ *
  * @author alisiaromano
  */
-
 public class CommandHistory {
 
     private final Deque<Command> undoStack = new ArrayDeque<>();
     private final Deque<Command> redoStack = new ArrayDeque<>();
-    
+
     /**
      * Executes a new command and records it in the undo history.
      * Clears the redo history only after successful execution.
@@ -24,7 +24,6 @@ public class CommandHistory {
      * @param command the command to execute
      * @throws IllegalArgumentException if the command is null
      */
-    
     public void executeCommand(Command command) {
 
         if (command == null) {
@@ -34,14 +33,13 @@ public class CommandHistory {
         command.execute();
         undoStack.push(command);
         redoStack.clear();
-        
     }
 
     /**
      * Undoes the most recent available command.
-     * Transfers it to the redo history after successful execution
+     * Transfers it to the redo history after successful execution.
+     * Does nothing if the undo history is empty.
      */
-    
     public void undo() {
 
         if (undoStack.isEmpty()) {
@@ -49,18 +47,17 @@ public class CommandHistory {
         }
 
         Command command = undoStack.peek();
-        
+
         command.undo();
         undoStack.pop();
         redoStack.push(command);
-        
     }
-    
+
     /**
      * Redoes the most recently undone command.
      * Transfers it to the undo history after successful execution.
+     * Does nothing if the redo history is empty.
      */
-    
     public void redo() {
 
         if (redoStack.isEmpty()) {
@@ -68,31 +65,27 @@ public class CommandHistory {
         }
 
         Command command = redoStack.peek();
-        
+
         command.redo();
         redoStack.pop();
         undoStack.push(command);
-        
     }
 
     /**
      * Checks whether an undoable command is available.
+     *
      * @return true if the undo history is not empty
      */
-    
     public boolean canUndo() {
         return !undoStack.isEmpty();
-        
     }
 
     /**
      * Checks whether a redoable command is available.
+     *
      * @return true if the redo history is not empty
      */
-    
     public boolean canRedo() {
         return !redoStack.isEmpty();
-        
     }
-
 }
