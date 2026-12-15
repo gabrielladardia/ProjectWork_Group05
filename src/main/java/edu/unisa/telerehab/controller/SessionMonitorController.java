@@ -40,6 +40,12 @@ public class SessionMonitorController implements TelemetryListener, SafetySessio
 
     @FXML
     private Label safetyAlertDetailsLabel;
+    
+    @FXML
+    private Label currentViolationsLabel;
+
+    @FXML
+    private Label safetyStatusLabel;
     /**
      * Updates the physiological parameters displayed
      * in the Session Monitor.
@@ -110,21 +116,43 @@ public class SessionMonitorController implements TelemetryListener, SafetySessio
     public void showSafetyAlert(String details) {
 
         runOnFxThread(() -> {
+
             safetyAlertDetailsLabel.setText(details);
+            currentViolationsLabel.setText(details);
+
+            currentViolationsLabel.getStyleClass().remove("safety-recovered");
+
+            safetyStatusLabel.setText("Session remains safety-paused.");
+
             safetyAlertBox.setManaged(true);
             safetyAlertBox.setVisible(true);
         });
     }
-   /**
-    * Hides the safety alert and clears its details.
-     */
     public void hideSafetyAlert() {
 
         runOnFxThread(() -> {
+
             safetyAlertBox.setVisible(false);
             safetyAlertBox.setManaged(false);
+
             safetyAlertDetailsLabel.setText("");
+            currentViolationsLabel.setText("");
+            safetyStatusLabel.setText("");
+
+            currentViolationsLabel.getStyleClass()
+                    .remove("safety-recovered");
         });
+    }
+    /**
+     * Formats safety violations for display in the monitor.
+     *
+     * @param violations the safety violations to display
+     * @return the formatted descriptions
+     */
+    private String formatViolations(List<SafetyViolation> violations) {
+        return violations.stream()
+                .map(SafetyViolation::getDescription)
+                .collect(Collectors.joining("\n"));
     }
     /**
      * Receives the safety violations that caused the session to enter the
@@ -134,12 +162,50 @@ public class SessionMonitorController implements TelemetryListener, SafetySessio
      */
     @Override
     public void onSafetyPaused(List<SafetyViolation> violations) {
+        showSafetyAlert(formatViolations(violations));
+    }        
+    
+    /**
+     * Updates the current safety violations during recovery, preserving the
+     * original cause of the safety pause.
+     *
+     * @param violations the currently detected violations
+     */
+    @Override
+    public void onSafetyViolationsUpdated(
+            List<SafetyViolation> violations) {
 
-        String details = violations.stream()
-                .map(SafetyViolation::getDescription)
-                .collect(Collectors.joining("\n"));
+        String details = formatViolations(violations);
+        boolean recovered = violations.isEmpty();
 
-        showSafetyAlert(details);
+        runOnFxThread(() -> {
+
+            if (!safetyAlertBox.isVisible()) {
+                return;
+            }
+
+            currentViolationsLabel.getStyleClass()
+                    .remove("safety-recovered");
+
+            if (recovered) {
+
+                currentViolationsLabel.setText(
+                        "No current safety violations.");
+
+                currentViolationsLabel.getStyleClass()
+                        .add("safety-recovered");
+
+                safetyStatusLabel.setText(
+                        "Awaiting clinician confirmation to resume.");
+
+            } else {
+
+                currentViolationsLabel.setText(details);
+
+                safetyStatusLabel.setText(
+                        "Session remains safety-paused.");
+            }
+        });
     }
     /**
     * Clears the safety alert when the safety pause ends.
