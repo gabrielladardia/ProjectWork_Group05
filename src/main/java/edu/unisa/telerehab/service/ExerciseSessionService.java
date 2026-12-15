@@ -33,6 +33,9 @@ public class ExerciseSessionService {
     /** Violations that triggered the current safety pause. */
     private List<SafetyViolation> safetyPauseViolations = List.of();    
 
+    /** Violations detected in the latest evaluated telemetry sample. */
+    private List<SafetyViolation> currentSafetyViolations = List.of();
+    
     private ExerciseSession currentSession;
 
     /** Telemetry simulator of the current session (null when the simulation is not active). */
@@ -179,7 +182,8 @@ public class ExerciseSessionService {
 
         currentSession = session;
         safetyPauseViolations = List.of();
-
+        currentSafetyViolations = List.of();
+        
         session.updateTelemetry(telemetrySimulator.getCurrentSample());
 
         evaluateSafety(session.getLatestTelemetry());
@@ -247,8 +251,9 @@ public class ExerciseSessionService {
     }
     
     /**
-     * Generates recovery telemetry without advancing exercise
-     * progress or resetting the telemetry simulator.
+     * Generates recovery telemetry and evaluates current safety
+     * violations without advancing exercise progress or
+     * resetting the telemetry simulator.
      *
      * @param deltaSeconds the recovery time step in seconds
      * @return the new recovery telemetry sample
@@ -260,10 +265,18 @@ public class ExerciseSessionService {
 
         currentSession.updateTelemetry(sample);
 
+        updateCurrentSafetyViolations(sample);
+
         notifyTelemetryListeners(sample);
 
+        List<SafetyViolation> detectedViolations =
+                currentSafetyViolations;
+
+        queueSafetyEvent(listener ->
+                listener.onSafetyViolationsUpdated(detectedViolations));
+
         return sample;
-    }    
+    }   
     
     /**
      * Pauses the current exercise session while preserving its progress
@@ -351,6 +364,7 @@ public class ExerciseSessionService {
 
         currentSession.stop();
     }
+    
     /**
      * Terminates the telemetry simulation of the current session:
      * no further telemetry is generated or published.
@@ -363,6 +377,7 @@ public class ExerciseSessionService {
     public void terminateTelemetry() {
         telemetrySimulator = null;
         safetyPauseViolations = List.of();
+        currentSafetyViolations = List.of();
     }
 
     /**
@@ -443,6 +458,24 @@ public class ExerciseSessionService {
     public TelemetrySample getCurrentTelemetry() {
         return currentSession == null ? null : currentSession.getLatestTelemetry();
     }
+    
+    /**
+     * Returns the violations that triggered the current safety pause.
+     *
+     * @return the original safety violations
+     */
+    public List<SafetyViolation> getSafetyPauseViolations() {
+        return safetyPauseViolations;
+    }
+
+    /**
+     * Returns the violations detected in the latest evaluated sample.
+     *
+     * @return the current safety violations
+     */
+    public List<SafetyViolation> getCurrentSafetyViolations() {
+        return currentSafetyViolations;
+    }    
 
     /**
      * Returns the seed used by the telemetry simulator.
@@ -472,7 +505,19 @@ public class ExerciseSessionService {
             throw new IllegalStateException("No exercise session has been started.");
         }
     }
+    
+    /**
+     * Evaluates the sample and stores the current safety violations.
+     *
+     * @param sample the telemetry sample to evaluate
+     */
+    private void updateCurrentSafetyViolations(TelemetrySample sample) {
 
+        currentSafetyViolations = List.copyOf(
+                safetyViolationDetector.evaluate(
+                        sample, currentSession.getExercise()));
+    }
+    
     /**
      * Evaluates telemetry and suspends execution if safety
      * violations are detected.
@@ -482,24 +527,24 @@ public class ExerciseSessionService {
      */
     private boolean evaluateSafety(TelemetrySample sample) {
 
-        List<SafetyViolation> violations =
-                safetyViolationDetector.evaluate(
-                        sample, currentSession.getExercise());
+        updateCurrentSafetyViolations(sample);
 
-        if (violations.isEmpty()) {
+        if (currentSafetyViolations.isEmpty()) {
             return false;
         }
 
         currentSession.safetyPause();
-        safetyPauseViolations = List.copyOf(violations);
 
-        List<SafetyViolation> detectedViolations = safetyPauseViolations;
+        safetyPauseViolations = currentSafetyViolations;
+
+        List<SafetyViolation> detectedViolations =
+                safetyPauseViolations;
 
         queueSafetyEvent(listener ->
                 listener.onSafetyPaused(detectedViolations));
 
         return true;
-    }    
+    }        
     
     /**
      * Queues a safety event for publication.
@@ -531,5 +576,4 @@ public class ExerciseSessionService {
             }
         }
     }
-  
 }
