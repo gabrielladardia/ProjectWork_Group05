@@ -5,15 +5,24 @@
 package edu.unisa.telerehab.command;
 
 /**
- * Defines the common contract for reversible protocol modifications
+ * Defines the common contract for reversible protocol modifications.
+ *
  * @author alisiaromano
  */
-
 public interface Command {
 
+    /**
+     * Executes the operation.
+     */
     void execute();
 
+    /**
+     * Reverses the executed operation.
+     */
     void undo();
 
+    /**
+     * Restores the previously undone operation.
+     */
     void redo();
 }

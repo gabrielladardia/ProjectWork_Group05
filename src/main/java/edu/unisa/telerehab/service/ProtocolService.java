@@ -16,13 +16,13 @@ import java.util.IdentityHashMap;
 /**
  * Provides services for managing therapy protocols.
  *
- * This class contains the business logic related to protocol
+ * <p>This class contains the business logic related to protocol
  * creation, validation, storage, retrieval, deletion,
  * exercise management and operation history.
+ *
  * @author alisiaromano
  * @author Francesco
  */
-
 public class ProtocolService {
 
     private final ProtocolRepository repository;
@@ -30,16 +30,25 @@ public class ProtocolService {
     private final Map<TherapyProtocol, CommandHistory> commandHistories =
             new IdentityHashMap<>();
 
+    /**
+     * Creates a protocol service with an in-memory repository.
+     */
     public ProtocolService() {
         this(new InMemoryProtocolRepository());
     }
 
+    /**
+     * Creates a protocol service using the provided repository.
+     *
+     * @param repository the repository used to store therapy protocols
+     */
     public ProtocolService(ProtocolRepository repository) {
         this.repository = repository;
     }
 
     /**
      * Creates and stores a new therapy protocol.
+     *
      * @param name the name of the therapy protocol
      * @param targetPatientProfile the target patient profile
      * @return the created therapy protocol
@@ -63,6 +72,7 @@ public class ProtocolService {
 
     /**
      * Returns all available therapy protocols.
+     *
      * @return the list of stored therapy protocols
      */
     public List<TherapyProtocol> getProtocols() {
@@ -71,6 +81,7 @@ public class ProtocolService {
 
     /**
      * Deletes a selected therapy protocol and its operation history.
+     *
      * @param protocol the therapy protocol to delete
      * @return true if the protocol was removed, false otherwise
      * @throws IllegalArgumentException if the protocol is null
@@ -96,11 +107,11 @@ public class ProtocolService {
     /**
      * Adds a rehabilitation exercise to the end of the protocol's exercise sequence.
      *
-     * The operation is executed through {@link AddExerciseCommand}
+     * <p>The operation is executed through {@link AddExerciseCommand}
      * and recorded in the protocol's command history,
      * allowing undo and redo operations.
      *
-     * An independent copy ({@link ProtocolExercise}) is created,
+     * <p>An independent copy ({@link ProtocolExercise}) is created,
      * so later changes to the original exercise do not affect
      * the exercise parameters stored in the protocol.
      *
@@ -121,12 +132,11 @@ public class ProtocolService {
         return command.getAddedExercise();
     }
 
-
     /**
      * Removes a selected exercise from a therapy protocol
      * without modifying the exercise library.
      *
-     * The operation is executed through {@link RemoveExerciseCommand}
+     * <p>The operation is executed through {@link RemoveExerciseCommand}
      * and recorded in the protocol's command history,
      * allowing undo and redo operations.
      *
@@ -134,6 +144,7 @@ public class ProtocolService {
      * @param exercise the protocol exercise to remove
      * @throws IllegalArgumentException if the protocol or exercise
      *         is invalid, or the exercise is not found
+     * @throws IllegalStateException if exercise removal fails
      */
     public void removeExerciseFromProtocol(TherapyProtocol protocol,
             ProtocolExercise exercise) {
@@ -170,6 +181,7 @@ public class ProtocolService {
      * associated with the selected protocol.
      *
      * @param protocol the selected therapy protocol
+     * @throws IllegalArgumentException if the protocol is null or invalid
      */
     public void undo(TherapyProtocol protocol) {
         getOrCreateHistory(protocol).undo();
@@ -180,6 +192,7 @@ public class ProtocolService {
      * associated with the selected protocol.
      *
      * @param protocol the selected therapy protocol
+     * @throws IllegalArgumentException if the protocol is null or invalid
      */
     public void redo(TherapyProtocol protocol) {
         getOrCreateHistory(protocol).redo();
@@ -212,5 +225,4 @@ public class ProtocolService {
 
         return history != null && history.canRedo();
     }
-
 }
