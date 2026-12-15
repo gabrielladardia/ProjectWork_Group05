@@ -15,12 +15,12 @@ public class ProtocolExercise {
 
     private final RehabilitationExercise originalExercise;
 
-    private String name;
-    private String anatomicalDistrict;
-    private Integer duration;
-    private Integer targetRepetitions;
-    private IntensityLevel intensityLevel;
-    private Integer maxSafeHeartRate;
+    private final String name;
+    private final String anatomicalDistrict;
+    private final Integer duration;
+    private final Integer targetRepetitions;
+    private final IntensityLevel intensityLevel;
+    private final Integer maxSafeHeartRate;
 
     /** Creates an independent copy of an exercise
      *  @param exercise 

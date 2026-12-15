@@ -11,9 +11,9 @@ import java.util.List;
  */
 public class TherapyProtocol {
 
-    private String name;
-    private ClinicalProfileType targetPatientProfile;
-    private List<ProtocolExercise> exercises;
+    private final String name;
+    private final ClinicalProfileType targetPatientProfile;
+    private final List<ProtocolExercise> exercises;
 
     public TherapyProtocol(String name, ClinicalProfileType targetPatientProfile) {
         this.name = name;
