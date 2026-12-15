@@ -14,13 +14,14 @@ import javafx.scene.layout.VBox;
 import edu.unisa.telerehab.model.SafetyViolation;
 import java.util.List;
 import java.util.stream.Collectors;
+import edu.unisa.telerehab.service.SafetySessionListener;
 
 /**
  * Manages the visualization of physiological telemetry
  * in the Session Monitor.
  *
  */
-public class SessionMonitorController implements TelemetryListener {
+public class SessionMonitorController implements TelemetryListener, SafetySessionListener {
 
     @FXML
     private Label heartRateLabel;
@@ -131,6 +132,7 @@ public class SessionMonitorController implements TelemetryListener {
      *
      * @param violations the detected safety violations
      */
+    @Override
     public void onSafetyPaused(List<SafetyViolation> violations) {
 
         String details = violations.stream()
@@ -142,7 +144,8 @@ public class SessionMonitorController implements TelemetryListener {
     /**
     * Clears the safety alert when the safety pause ends.
     */
-   public void onSafetyPauseEnded() {
+    @Override
+    public void onSafetyPauseEnded() {
 
        hideSafetyAlert();
    }

@@ -50,7 +50,7 @@ public class ExerciseSessionController {
     private ExerciseService exerciseService;
     private ExerciseSessionService sessionService;
 
-    /** Advances the running session every TICK_SECONDS. */
+    //Advances exercise execution or recovery telemetry every TICK_SECONDS.
     private Timeline timeline;
 
     /**
@@ -103,37 +103,43 @@ public class ExerciseSessionController {
     @FXML
     private void onStartExercise() {
 
-        //Read the selections made by the clinician
-        RehabilitationExercise exercise = exerciseListView.getSelectionModel().getSelectedItem();
-        ClinicalProfileType profile = patientProfileComboBox.getValue();
+        RehabilitationExercise exercise =
+                exerciseListView.getSelectionModel().getSelectedItem();
+
+        ClinicalProfileType profile =
+                patientProfileComboBox.getValue();
 
         if (exercise == null) {
             showWarning("Please select an exercise.");
             return;
         }
 
+        if (sessionService.hasActiveSession()) {
+            showWarning("Another exercise session is already active.");
+            return;
+        }
+
         try {
-            
-            //Register the Session Monitor as a telemetry observer
-            sessionService.addTelemetryListener(sessionMonitorController);
-            
-            //Create and start the session (validates the patient profile)
-            ExerciseSession session = sessionService.startExercise(exercise, profile);
+            registerMonitorListeners();
+
+            ExerciseSession session =
+                    sessionService.startExercise(exercise, profile);
 
             sessionExerciseLabel.setText("Exercise: " + exercise.getName()
                     + " (" + profile + ")");
+
             updateSessionView(session);
 
             timeline.play();
-            
+
         } catch (IllegalArgumentException | IllegalStateException e) {
 
-            sessionService.removeTelemetryListener(sessionMonitorController);
+            unregisterMonitorListeners();
 
             showWarning(e.getMessage());
         }
     }
-    
+
     /**
      * Pauses the current exercise session and its timer.
      */
@@ -180,7 +186,7 @@ public class ExerciseSessionController {
             sessionService.stopSession();
             timeline.stop();
             
-            sessionService.removeTelemetryListener(sessionMonitorController);            
+            unregisterMonitorListeners();            
 
             ExerciseSession session = sessionService.getCurrentSession();
             updateSessionView(session);
@@ -198,7 +204,8 @@ public class ExerciseSessionController {
         try {
             sessionService.skipExercise();
             timeline.stop();
-            sessionService.removeTelemetryListener(sessionMonitorController);
+            
+            unregisterMonitorListeners();
 
             ExerciseSession session = sessionService.getCurrentSession();
             updateSessionView(session);
@@ -209,10 +216,12 @@ public class ExerciseSessionController {
             showWarning(e.getMessage());
         }
     }
+    
     /**
-     * Advances the running session and updates the view.
-     * Stops the timer when the exercise is completed.
-     */
+    * Advances exercise execution or recovery telemetry
+    * and updates the session view.
+    * Stops the timer when the exercise is completed.
+    */   
     private void onTick() {
 
         sessionService.advanceSession(TICK_SECONDS);
@@ -221,7 +230,7 @@ public class ExerciseSessionController {
 
         if (session.isCompleted()) {
             timeline.stop();
-            sessionService.removeTelemetryListener(sessionMonitorController);
+            unregisterMonitorListeners();
             showInformation("Exercise \"" + session.getExercise().getName() + "\" completed.");
         }
     }
@@ -252,7 +261,7 @@ public class ExerciseSessionController {
 
         boolean running = state == SessionState.RUNNING;
         boolean paused = state == SessionState.PAUSED;
-        boolean active = running || paused;
+        boolean active = sessionService.hasActiveSession();
 
         exerciseListView.setDisable(active);
         patientProfileComboBox.setDisable(active);
@@ -264,6 +273,22 @@ public class ExerciseSessionController {
         skipButton.setDisable(!running);
     }
 
+    /**
+     * Registers the monitor for telemetry and safety events.
+     */
+    private void registerMonitorListeners() {
+        sessionService.addTelemetryListener(sessionMonitorController);
+        sessionService.addSafetySessionListener(sessionMonitorController);
+    }
+
+    /**
+     * Unregisters the monitor from session events.
+     */
+    private void unregisterMonitorListeners() {
+        sessionService.removeTelemetryListener(sessionMonitorController);
+        sessionService.removeSafetySessionListener(sessionMonitorController);
+    }
+    
     private void showWarning(String message) {
         Alert alert = new Alert(Alert.AlertType.WARNING);
         alert.setHeaderText(null);

@@ -27,4 +27,15 @@ public interface SafetySessionListener {
      * through authorized resumption or session termination.
      */
     void onSafetyPauseEnded();
+    
+    /**
+     * Notifies the current safety violations detected
+     * during recovery.
+     *
+     * @param violations the current violations, or an empty
+     *                   list if all monitored parameters are safe
+     */
+    default void onSafetyViolationsUpdated(
+            List<SafetyViolation> violations) {
+    }    
 }
