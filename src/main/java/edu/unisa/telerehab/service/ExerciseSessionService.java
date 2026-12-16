@@ -11,6 +11,7 @@ import edu.unisa.telerehab.model.SafetyViolation;
 import edu.unisa.telerehab.service.safety.SafetyViolationDetector;
 import edu.unisa.telerehab.service.safety.RuleBasedSafetyViolationDetector;
 import java.util.function.Consumer;
+import edu.unisa.telerehab.service.safety.SafetyThresholds;
 
 /**
  * Provides services for executing a single rehabilitation exercise.
@@ -338,14 +339,14 @@ public class ExerciseSessionService {
                 && Double.isFinite(sample.getHeartRateBpm())
                 && sample.getHeartRateBpm() > 0
                 && Double.isFinite(sample.getSpo2Percentage())
-                && sample.getSpo2Percentage() >= 0
-                && sample.getSpo2Percentage() <= 100
+                && sample.getSpo2Percentage() >= SafetyThresholds.MIN_PERCENTAGE
+                && sample.getSpo2Percentage() <= SafetyThresholds.MAX_PERCENTAGE
                 && Double.isFinite(sample.getFatigueIndex())
                 && sample.getFatigueIndex() >= 0
                 && sample.getFatigueIndex() <= 10
-                && sample.getPainScore() >= 0
-                && sample.getPainScore() <= 10;
-    }    
+                && sample.getPainScore() >= SafetyThresholds.MIN_PAIN_SCORE
+                && sample.getPainScore() <= SafetyThresholds.MAX_PAIN_SCORE;
+    }   
     
     /**
      * Resumes a safety-paused session following explicit

@@ -21,8 +21,12 @@ import javafx.scene.control.ButtonType;
 
 /**
  * Manages the execution of a single rehabilitation exercise
- * (ExerciseSessionView.fxml): exercise and patient profile selection,
- * start of the session and real-time display of its progress.
+ * (ExerciseSessionView.fxml), including exercise and patient
+ * profile selection, session controls and progress display.
+ *
+ * <p>Handles safety-related controls and requests explicit
+ * clinical confirmation before resuming a safety-paused session.
+ * Safety validation is delegated to the ExerciseSessionService.</p>
  */
 public class ExerciseSessionController {
 

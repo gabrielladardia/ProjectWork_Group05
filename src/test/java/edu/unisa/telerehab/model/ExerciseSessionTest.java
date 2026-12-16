@@ -46,7 +46,20 @@ class ExerciseSessionTest {
         RehabilitationExercise exercise = durationExercise();
         ExerciseSession session = new ExerciseSession(exercise, ClinicalProfileType.ATHLETIC);
 
-        assertSame(exercise, session.getExercise());
+        assertNotSame(exercise, session.getExercise());
+
+        assertEquals(exercise.getName(),
+                session.getExercise().getName());
+        assertEquals(exercise.getAnatomicalDistrict(),
+                session.getExercise().getAnatomicalDistrict());
+        assertEquals(exercise.getDuration(),
+                session.getExercise().getDuration());
+        assertEquals(exercise.getTargetRepetitions(),
+                session.getExercise().getTargetRepetitions());
+        assertEquals(exercise.getIntensityLevel(),
+                session.getExercise().getIntensityLevel());
+        assertEquals(exercise.getMaxSafeHeartRate(),
+                session.getExercise().getMaxSafeHeartRate());
         assertEquals(ClinicalProfileType.ATHLETIC, session.getPatientProfile());
         assertEquals(SessionState.IDLE, session.getState());
         assertEquals(0, session.getElapsedSeconds());
@@ -604,5 +617,28 @@ class ExerciseSessionTest {
 
             assertEquals(previousState, session.getState());
         }
+    }  
+    
+    @Test
+    void testSessionPreservesExerciseParametersAfterLibraryEdit() {
+        RehabilitationExercise exercise = durationExercise();
+        ExerciseSession session = startedSession(exercise);
+
+        session.advance(5);
+
+        exercise.setDuration(3);
+        exercise.setIntensityLevel(IntensityLevel.HIGH);
+        exercise.setMaxSafeHeartRate(100);
+
+        assertEquals(DURATION_SECONDS, session.getTarget());
+        assertEquals(IntensityLevel.MEDIUM,
+                session.getExercise().getIntensityLevel());
+        assertEquals(150,
+                session.getExercise().getMaxSafeHeartRate());
+
+        session.advance(1);
+
+        assertEquals(6, session.getElapsedSeconds());
+        assertEquals(SessionState.RUNNING, session.getState());
     }    
 }
