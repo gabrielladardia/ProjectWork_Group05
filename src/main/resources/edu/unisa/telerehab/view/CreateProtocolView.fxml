@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- Allows clinicians to create, view and delete therapy protocols and inspect their details.
+    Tasks: T1.05.5, T1.06.2, T1.06.3, T1.07.2.
+    Controller: CreateProtocolController. -->
+
+<BorderPane prefWidth="900.0" prefHeight="550.0"
+            xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="edu.unisa.telerehab.controller.CreateProtocolController">
+    
+<!-- Set the internal margins of the view -->
+    <padding>
+        <Insets top="16.0" right="16.0" bottom="16.0" left="16.0"/>
+    </padding>
+
+    <!-- Header -->
+    <top>
+        <VBox spacing="4.0">
+            <Label text="Therapy protocols"
+                   style="-fx-font-size: 18px; -fx-font-weight: bold;"/>
+            <BorderPane.margin>
+                <Insets bottom="12.0"/>
+            </BorderPane.margin>
+        </VBox>
+    </top>
+
+    <center>
+        <VBox spacing="12.0">
+
+            <!-- Form for entering the protocol name and patient profile -->
+            <Label text="Protocol name"/>
+            <TextField fx:id="protocolNameField"
+                       promptText="Enter protocol name"/>
+
+            <Label text="Target patient profile"/>
+            <ComboBox fx:id="patientProfileComboBox"
+                      promptText="Select patient profile"
+                      maxWidth="Infinity"/>
+
+            <Button text="Create protocol"
+                    onAction="#onCreateProtocol"/>
+
+            <HBox spacing="12.0" VBox.vgrow="ALWAYS">
+
+                <!-- List of stored and selectable therapy protocols -->
+                <VBox spacing="6.0" HBox.hgrow="ALWAYS">
+                    <Label text="Available protocols"
+                           style="-fx-font-weight: bold;"/>
+
+                    <ListView fx:id="protocolListView"
+                              VBox.vgrow="ALWAYS"/>
+                    
+                    <!-- Delete the selected therapy protocol -->
+                    <Button fx:id="deleteProtocolButton"
+                            text="Delete protocol"
+                            onAction="#onDeleteProtocol"
+                            disable="true"/>
+
+                </VBox>
+
+                <!-- Selected protocol details -->
+                <VBox spacing="6.0" HBox.hgrow="ALWAYS">
+                    <Label text="Protocol details"
+                           style="-fx-font-weight: bold;"/>
+
+                    <Label fx:id="selectedProtocolNameLabel"
+                           text="Name: -"/>
+
+                    <Label fx:id="selectedProtocolProfileLabel"
+                           text="Target patient profile: -"/>
+                    
+                    <!-- Display associated exercises in execution order -->
+                    <Label text="Protocol exercises"
+                           style="-fx-font-weight: bold;"/>
+
+                    <ListView fx:id="protocolExercisesListView"
+                              VBox.vgrow="ALWAYS"/>
+                    <!-- Allows the clinician to remove the selected
+                    exercise from the protocol. -->
+                    <Button text="Remove exercise"
+                             onAction="#onRemoveExercise"/>
+                    
+                    <Button text="Add exercise"
+                             onAction="#onAddExercise"/>
+                    
+                    <!-- Undo and redo protocol modifications -->
+                    <HBox spacing="8.0">
+                        <Button fx:id="undoButton"
+                                text="Undo"
+                                onAction="#onUndo"
+                                disable="true"/>
+                        <Button fx:id="redoButton"
+                                text="Redo"
+                                onAction="#onRedo"
+                                disable="true"/>
+                        
+                    </HBox>
+                </VBox>
+                
+            </HBox>
+
+        </VBox>
+    </center>
+
+</BorderPane>

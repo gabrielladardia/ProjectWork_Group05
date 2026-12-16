@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.control.RadioButton?>
+<?import javafx.scene.control.ToggleGroup?>
+
+<!--
+    View for creating rehabilitation exercises (T1.01.5).
+
+    Controller: ExerciseCreationController.
+-->
+
+<BorderPane prefWidth="760.0" prefHeight="460.0"
+            xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="edu.unisa.telerehab.controller.ExerciseCreationController">
+
+    <padding>
+        <Insets top="16.0" right="16.0" bottom="16.0" left="16.0"/>
+    </padding>
+
+    <!-- Header -->
+    <top>
+        <VBox spacing="4.0">
+            <Label text="Create rehabilitation exercise"
+                   style="-fx-font-size: 18px; -fx-font-weight: bold;"/>
+            <BorderPane.margin>
+                <Insets bottom="12.0"/>
+            </BorderPane.margin>
+        </VBox>
+    </top>
+
+    <center>
+        <VBox spacing="12.0">
+
+            <!-- Exercise name -->
+            <Label text="Exercise name"/>
+            <TextField fx:id="exerciseNameField"
+                       promptText="Enter exercise name"/>
+
+            <!-- Anatomical district -->
+            <Label text="Anatomical district"/>
+            <TextField fx:id="anatomicalDistrictField"
+                       promptText="Enter anatomical district"/>
+
+            <!-- Exercise target -->
+            <Label text="Exercise target"/>
+
+            <Label text="Choose how the exercise target should be defined."
+                   style="-fx-font-size: 11px; -fx-text-fill: #666666;"/>
+
+            <fx:define>
+                <ToggleGroup fx:id="targetToggleGroup"/>
+            </fx:define>
+
+            <HBox spacing="20.0">
+                <RadioButton fx:id="durationOption"
+                             text="Duration"
+                             toggleGroup="$targetToggleGroup"
+                             selected="true"/>
+
+                <RadioButton fx:id="repetitionsOption"
+                             text="Target repetitions"
+                             toggleGroup="$targetToggleGroup"/>
+            </HBox>
+
+            <Label fx:id="targetValueLabel"
+            text="Duration (seconds)"/>
+
+            <TextField fx:id="targetValueField"
+                       promptText="Enter duration in seconds"/>
+
+            <!-- Intensity level -->
+            <Label text="Intensity level"/>
+            <ComboBox fx:id="intensityLevelComboBox"
+                      promptText="Select intensity level"
+                      maxWidth="Infinity"/>
+
+            <!-- Maximum safe heart rate -->
+            <Label text="Maximum safe heart rate (BPM)"/>
+            <TextField fx:id="maxSafeHeartRateField"
+                       promptText="Enter maximum heart rate"/>
+
+            <!-- Create button -->
+            <HBox alignment="CENTER_RIGHT">
+                <Button fx:id="createExerciseButton"
+                        text="Create exercise"
+                        prefWidth="140.0"
+                        onAction="#handleCreateExercise"/>
+            </HBox>
+
+        </VBox>
+    </center>
+
+</BorderPane>
+

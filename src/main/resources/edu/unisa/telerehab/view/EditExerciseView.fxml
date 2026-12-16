@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.RadioButton?>
+<?import javafx.scene.control.ToggleGroup?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Button?>
+
+<VBox xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="edu.unisa.telerehab.controller.EditExerciseController"
+      stylesheets="@Application.css"
+      spacing="16"
+      prefWidth="680">
+
+    <padding>
+        <Insets top="20" right="20"
+                bottom="20" left="20"/>
+    </padding>
+
+    <!-- Header -->
+    <VBox spacing="4">
+        <Label text="Edit Rehabilitation Exercise"
+               style="-fx-font-size: 24px;
+                      -fx-font-weight: bold;"/>
+
+        <Label text="Update the exercise configuration and safety parameters"
+               style="-fx-text-fill: #477D9D;"
+               wrapText="true"/>
+    </VBox>
+
+    <!-- General information -->
+    <VBox spacing="10" styleClass="content-panel">
+
+        <Label text="General information"
+               styleClass="section-title"/>
+
+        <Label text="Exercise name"/>
+
+        <TextField fx:id="nameField"
+                   promptText="Enter exercise name"/>
+
+        <Label text="Anatomical district"/>
+
+        <TextField fx:id="anatomicalDistrictField"
+                   promptText="Enter anatomical district"/>
+
+    </VBox>
+
+    <!-- Exercise configuration -->
+    <VBox spacing="10" styleClass="content-panel">
+
+        <Label text="Exercise configuration"
+               styleClass="section-title"/>
+
+        <fx:define>
+            <ToggleGroup fx:id="exerciseModeGroup"/>
+        </fx:define>
+
+        <HBox spacing="18">
+
+            <RadioButton fx:id="durationRadioButton"
+                         text="Duration"
+                         toggleGroup="$exerciseModeGroup"
+                         selected="true"/>
+
+            <RadioButton fx:id="repetitionsRadioButton"
+                         text="Repetitions"
+                         toggleGroup="$exerciseModeGroup"/>
+
+        </HBox>
+
+        <HBox spacing="12">
+
+            <VBox spacing="6" HBox.hgrow="ALWAYS">
+
+                <Label text="Duration (seconds)"/>
+
+                <TextField fx:id="durationField"
+                           promptText="Enter duration"/>
+
+            </VBox>
+
+            <VBox spacing="6" HBox.hgrow="ALWAYS">
+
+                <Label text="Target repetitions"/>
+
+                <TextField fx:id="repetitionsField"
+                           promptText="Enter repetitions"
+                           disable="true"/>
+
+            </VBox>
+
+        </HBox>
+
+        <Label text="Intensity level"/>
+
+        <ComboBox fx:id="intensityComboBox"
+                  promptText="Select intensity level"
+                  maxWidth="Infinity"/>
+
+    </VBox>
+
+    <!-- Safety configuration -->
+    <VBox spacing="10" styleClass="content-panel">
+
+        <Label text="Safety parameters"
+               styleClass="section-title"/>
+
+        <Label text="Maximum safe heart rate (BPM)"/>
+
+        <TextField fx:id="maxSafeHeartRateField"
+                   promptText="Enter maximum safe heart rate"/>
+
+    </VBox>
+
+    <!-- Action buttons -->
+    <HBox spacing="10" alignment="CENTER_RIGHT">
+
+        <Button fx:id="cancelButton"
+                text="Cancel"
+                onAction="#onCancel"/>
+
+        <Button fx:id="saveButton"
+                text="Save Changes"
+                onAction="#onSaveChanges"
+                styleClass="button, primary-button"/>
+
+    </HBox>
+
+</VBox>

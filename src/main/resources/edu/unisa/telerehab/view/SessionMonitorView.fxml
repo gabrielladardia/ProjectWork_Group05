@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="edu.unisa.telerehab.controller.SessionMonitorController"
+      stylesheets="@SessionMonitor.css"
+      styleClass="session-monitor">
+
+    <!-- Monitor header -->
+    <VBox spacing="4.0">
+
+        <Label text="Session Monitor"
+               styleClass="monitor-title"/>
+
+        <Label text="Real-time physiological parameters"
+               styleClass="monitor-subtitle"
+               wrapText="true"/>
+
+    </VBox>
+
+    <!-- Safety Alert -->
+    <VBox fx:id="safetyAlertBox"
+          visible="false"
+          managed="false"
+          styleClass="safety-alert">
+
+        <Label text="Safety Alert - Session paused"
+               styleClass="safety-alert-title"
+               wrapText="true"/>
+
+        <Label text="Safety pause triggered by"
+               styleClass="safety-section-title"
+               wrapText="true"/>
+
+        <Label fx:id="safetyAlertDetailsLabel"
+                wrapText="true"
+                maxWidth="Infinity"
+                styleClass="safety-initial-details"/>
+
+        <Label text="Current safety violations"
+                styleClass="safety-section-title"
+                wrapText="true"/>
+
+        <Label fx:id="currentViolationsLabel"
+                wrapText="true"
+                maxWidth="Infinity"
+                styleClass="safety-alert-details"/>
+
+        <Label fx:id="safetyStatusLabel"
+                wrapText="true"
+                maxWidth="Infinity"
+                styleClass="safety-status"/>
+
+    </VBox>
+
+    <!-- Physiological parameters -->
+    <GridPane hgap="12.0" vgap="12.0">
+
+        <columnConstraints>
+            <ColumnConstraints percentWidth="50.0"/>
+            <ColumnConstraints percentWidth="50.0"/>
+        </columnConstraints>
+
+        <!-- Heart Rate -->
+        <VBox GridPane.columnIndex="0"
+              GridPane.rowIndex="0"
+              styleClass="metric-card">
+
+            <Label text="Heart Rate"
+                   styleClass="metric-title"/>
+
+            <Label fx:id="heartRateLabel"
+                   text="-- BPM"
+                   styleClass="metric-value"/>
+
+            <Label text="Beats per minute"
+                   styleClass="metric-caption"
+                   wrapText="true"/>
+
+        </VBox>
+
+        <!-- Oxygen Saturation -->
+        <VBox GridPane.columnIndex="1"
+              GridPane.rowIndex="0"
+              styleClass="metric-card">
+
+            <Label text="SpO₂"
+                   styleClass="metric-title"/>
+
+            <Label fx:id="spo2Label"
+                   text="-- %"
+                   styleClass="metric-value"/>
+
+            <Label text="Oxygen saturation"
+                   styleClass="metric-caption"
+                   wrapText="true"/>
+
+        </VBox>
+
+        <!-- Fatigue Index -->
+        <VBox GridPane.columnIndex="0"
+              GridPane.rowIndex="1"
+              styleClass="metric-card">
+
+            <Label text="Fatigue Index"
+                   styleClass="metric-title"/>
+
+            <Label fx:id="fatigueLabel"
+                   text="--"
+                   styleClass="metric-value"/>
+
+            <Label text="Scale: 0 to 10"
+                   styleClass="metric-caption"/>
+
+        </VBox>
+
+        <!-- Pain Score -->
+        <VBox GridPane.columnIndex="1"
+              GridPane.rowIndex="1"
+              styleClass="metric-card">
+
+            <Label text="Pain Score"
+                   styleClass="metric-title"/>
+
+            <Label fx:id="painLabel"
+                   text="-- / 10"
+                   styleClass="metric-value"/>
+
+            <Label text="Scale: 0 to 10"
+                   styleClass="metric-caption"/>
+
+        </VBox>
+
+    </GridPane>
+
+</VBox>

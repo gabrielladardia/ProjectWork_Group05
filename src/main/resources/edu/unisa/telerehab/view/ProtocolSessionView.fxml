@@ -1,0 +1,266 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.ProgressBar?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane prefWidth="1100.0" prefHeight="550.0"
+            xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="edu.unisa.telerehab.controller.ProtocolSessionController">
+
+    <padding>
+        <Insets top="16" right="16"
+                bottom="16" left="16"/>
+    </padding>
+
+    <!-- Page header -->
+    <top>
+        <VBox spacing="4">
+
+            <Label text="Protocol Session"
+                   style="-fx-font-size: 24px;
+                          -fx-font-weight: bold;"/>
+
+            <Label text="Execute and monitor a rehabilitation protocol"
+                   style="-fx-text-fill: #477D9D;"
+                   wrapText="true"/>
+
+            <BorderPane.margin>
+                <Insets bottom="16"/>
+            </BorderPane.margin>
+
+        </VBox>
+    </top>
+
+    <center>
+        <HBox spacing="12" alignment="TOP_LEFT">
+
+            <!-- LEFT COLUMN: Protocol selection -->
+            <VBox spacing="12"
+                  prefWidth="240"
+                  minWidth="170"
+                  styleClass="content-panel">
+
+                <Label text="Available protocols"
+                       styleClass="section-title"/>
+
+                <Label text="Select a protocol to start"
+                       wrapText="true"
+                       style="-fx-text-fill: #477D9D;"/>
+
+                <ListView fx:id="protocolListView"
+                          VBox.vgrow="ALWAYS"/>
+
+            </VBox>
+
+            <!-- CENTRAL COLUMN: Session management -->
+            <VBox spacing="12"
+                  prefWidth="460"
+                  minWidth="260"
+                  HBox.hgrow="ALWAYS"
+                  styleClass="content-panel">
+
+                <!-- Always visible session controls -->
+                <Label text="Session controls"
+                       styleClass="section-title"/>
+
+                <FlowPane hgap="8" vgap="8">
+
+                    <Button fx:id="startButton"
+                            text="Start protocol"
+                            onAction="#onStartProtocol"
+                            styleClass="button, primary-button"/>
+
+                    <Button fx:id="pauseButton"
+                            text="Pause"
+                            onAction="#onPauseProtocol"
+                            disable="true"/>
+
+                    <Button fx:id="resumeButton"
+                            text="Resume"
+                            onAction="#onResumeProtocol"
+                            disable="true"/>
+
+                    <Button fx:id="stopButton"
+                            text="Stop"
+                            onAction="#onStopProtocol"
+                            styleClass="button, danger-button"
+                            disable="true"/>
+
+                    <Button fx:id="skipButton"
+                            text="Skip exercise"
+                            onAction="#onSkipExercise"
+                            disable="true"/>
+
+                </FlowPane>
+
+                <Separator/>
+
+                <!-- Session information -->
+                <Label fx:id="sessionProtocolLabel"
+                       text="Protocol: -"
+                       wrapText="true"
+                       style="-fx-font-weight: bold;"/>
+
+                <FlowPane hgap="18" vgap="6">
+
+                    <Label fx:id="patientProfileLabel"
+                           text="Patient profile: -"
+                           wrapText="true"/>
+
+                    <Label fx:id="sessionStateLabel"
+                           text="State: -"
+                           wrapText="true"/>
+
+                </FlowPane>
+
+                <!-- Current exercise countdown -->
+                <VBox spacing="5"
+                      alignment="CENTER"
+                      style="-fx-background-color: #EAF6FF;
+                             -fx-background-radius: 12;
+                             -fx-padding: 12;">
+
+                    <Label fx:id="currentExerciseLabel"
+                           text="Current exercise: -"
+                           wrapText="true"
+                           style="-fx-font-size: 15px;
+                                  -fx-font-weight: bold;"/>
+
+                    <Label fx:id="countdownLabel"
+                           text="--:--"
+                           style="-fx-font-size: 32px;
+                                  -fx-font-weight: bold;
+                                  -fx-text-fill: #2879AE;"/>
+
+                    <Label text="Time remaining"
+                           style="-fx-text-fill: #477D9D;"/>
+
+                <ProgressBar fx:id="currentExerciseProgressBar"
+                             progress="0.0"
+                             minHeight="12"
+                             prefHeight="12"
+                             maxHeight="12"
+                             prefWidth="250"
+                             maxWidth="Infinity"
+                             style="-fx-accent: #3182B8;"/>
+
+                </VBox>
+
+                <!-- Scrollable protocol management area -->
+                <ScrollPane fitToWidth="true"
+                            hbarPolicy="NEVER"
+                            vbarPolicy="AS_NEEDED"
+                            minHeight="0"
+                            VBox.vgrow="ALWAYS">
+
+                    <VBox spacing="10">
+
+                        <Label text="Overall protocol progress"
+                               styleClass="section-title"/>
+
+                        <FlowPane fx:id="protocolProgressPane"
+                                  hgap="8"
+                                  vgap="8"
+                                  alignment="CENTER_LEFT"/>
+
+                        <!-- Progress legend -->
+                        <FlowPane hgap="10" vgap="4">
+
+                            <Label text="● Completed"
+                                   style="-fx-text-fill: #299764;
+                                          -fx-font-size: 11px;"/>
+
+                            <Label text="● Skipped"
+                                   style="-fx-text-fill: #E49435;
+                                          -fx-font-size: 11px;"/>
+
+                            <Label text="● Running"
+                                   style="-fx-text-fill: #4682B4;
+                                          -fx-font-size: 11px;"/>
+
+                            <Label text="● Upcoming"
+                                   style="-fx-text-fill: #94A3B8;
+                                          -fx-font-size: 11px;"/>
+
+                        </FlowPane>
+
+                        <Label fx:id="progressLabel"
+                               text="Progress: -"
+                               wrapText="true"/>
+
+                        <Separator/>
+
+                        <!-- Upcoming exercises -->
+                        <Label text="Upcoming exercises"
+                               styleClass="section-title"/>
+
+                        <ListView fx:id="upcomingExercisesListView"
+                                  prefHeight="120"/>
+
+                        <Button fx:id="removeExerciseButton"
+                                text="Remove selected exercise"
+                                onAction="#onRemoveUpcomingExercise"
+                                styleClass="button, danger-button"
+                                disable="true"/>
+
+                        <Separator/>
+
+                        <!-- Add upcoming exercise -->
+                        <Label text="Add upcoming exercise"
+                               styleClass="section-title"/>
+
+                        <ComboBox fx:id="exerciseComboBox"
+                                  promptText="Select an exercise"
+                                  minWidth="0"
+                                  maxWidth="Infinity"/>
+
+                        <Label text="Insertion position"/>
+
+                        <HBox spacing="10"
+                              alignment="CENTER_LEFT">
+
+                            <ComboBox fx:id="positionComboBox"
+                                      minWidth="0"
+                                      maxWidth="Infinity"
+                                      HBox.hgrow="ALWAYS"/>
+
+                            <Button fx:id="addExerciseButton"
+                                    text="Add exercise"
+                                    onAction="#onAddUpcomingExercise"
+                                    styleClass="button, primary-button"/>
+
+                        </HBox>
+
+                    </VBox>
+
+                </ScrollPane>
+
+            </VBox>
+
+            <!-- RIGHT COLUMN: Physiological monitoring -->
+            <ScrollPane fitToWidth="true"
+                        hbarPolicy="NEVER"
+                        vbarPolicy="AS_NEEDED"
+                        prefWidth="370"
+                        minWidth="340">
+
+                <fx:include fx:id="sessionMonitor"
+                            source="SessionMonitorView.fxml"/>
+
+            </ScrollPane>
+
+        </HBox>
+    </center>
+
+</BorderPane>
