@@ -34,7 +34,8 @@ public class ExerciseSession {
     private TelemetrySample latestTelemetry;
 
     /**
-     * Creates a new session in the IDLE state, ready to be started.
+     * Creates a new session in the IDLE state using
+     * an independent copy of the exercise parameters.
      *
      * @param exercise       the rehabilitation exercise to execute
      * @param patientProfile the simulated patient profile
@@ -51,7 +52,15 @@ public class ExerciseSession {
             throw new IllegalArgumentException("Please select a patient profile.");
         }
 
-        this.exercise = exercise;
+        // Create an independent copy of the exercise parameters.
+        this.exercise = new RehabilitationExercise(
+            exercise.getName(),
+            exercise.getAnatomicalDistrict(),
+            exercise.getDuration(),
+            exercise.getTargetRepetitions(),
+            exercise.getIntensityLevel(),
+            exercise.getMaxSafeHeartRate()
+        );
         this.patientProfile = patientProfile;
         this.currentState = new IdleState();
         this.elapsedSeconds = 0;

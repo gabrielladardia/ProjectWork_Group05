@@ -32,7 +32,9 @@ class ExerciseSessionServiceTest {
         ExerciseSession session = service.startExercise(exercise, ClinicalProfileType.HYPERTENSIVE);
 
         assertNotNull(session);
-        assertSame(exercise, session.getExercise());
+        assertNotSame(exercise, session.getExercise());
+        assertEquals(exercise.getName(),
+                session.getExercise().getName());        
         assertEquals(ClinicalProfileType.HYPERTENSIVE, session.getPatientProfile());
         assertEquals(SessionState.RUNNING, session.getState());
         assertSame(session, service.getCurrentSession());

@@ -17,17 +17,18 @@ public class RehabilitationExercise {
     
     private String name;
     private String anatomicalDistrict;
-    private Integer duration; //unità di misura in secondi
+    private Integer duration; // Duration in seconds
     private Integer targetRepetitions;
     private IntensityLevel intensityLevel;
-    private Integer maxSafeHeartRate; //in BPM
+    private Integer maxSafeHeartRate; // Maximum safe heart rate in BPM
     
     /** Minimum and maximum accepted heart rate in BPM.*/
     private static final int MIN_SAFE_HEART_RATE = 40;
     private static final int MAX_SAFE_HEART_RATE = 220;
     
     /**
-     * 
+     * Creates a rehabilitation exercise with the specified parameters.
+     *
      * @param name the name of the exercise
      * @param anatomicalDistrict the anatomical district involved
      * @param duration the exercise duration in seconds, or null if not specified
